@@ -30,6 +30,7 @@ Excluded deal stages: Unqualified To Buy (`1955572453`), Duplicate - N/A (`33193
    - `sales_source` IN the 3 source IDs
    - `dealstage` NOT_IN [1955572453, 3319343815]
    - `demo_date_occurred` HAS_PROPERTY (the "Demo Date (Occurred)" field must be filled in; deals whose demo is only scheduled are never flagged)
+   Then drop any deal whose `demo_date_occurred` is within the last 7 days (on or after the 7-day window start): the demo must have occurred more than 7 days ago.
    Properties: dealname, dealstage, amount, sales_source, hubspot_owner_id, notes_last_contacted,
    notes_last_updated, notes_next_activity_date, hs_next_meeting_start_time, hs_next_step, closedate.
    Paginate until `total` is covered.
