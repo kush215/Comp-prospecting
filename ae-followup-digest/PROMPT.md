@@ -40,8 +40,12 @@ Excluded deal stages: Unqualified To Buy (`1955572453`), Duplicate - N/A (`33193
    2. **Nothing scheduled** (no `notes_next_activity_date`) and last contacted 3+ days ago or never
    3. **Going cold**: last contacted 5+ days ago
    Use `notes_last_contacted`, falling back to `notes_last_updated`.
-5. **Action items (light touch).** For each flagged deal, skim recent engagements (last ~14 days) only to find a clear open action item on the prospect's side or the AE's side. Only use items supported by logged activity; never invent them. If none, say nothing about action items for that deal.
-6. Post ONE compact message per AE to their channel via `slack_send_message`. Skip AEs with zero flagged deals. Format:
+5. **Second pass: AE email check (HubSpot + Nooks).** For each flagged deal, find the most recent email sent by the deal's AE (patrick@, allie@ or aaron@trycomp.ai only). Emails from Kush, Tanish, Patrick Serna, the prospect, or calendar replies ("Accepted:", "Declined:", "Tentative:", "Reminder:") do not count.
+   - HubSpot: EMAIL records associated with the deal; keep `hs_email_from_email` equal to the AE's address and an outgoing direction.
+   - Nooks (if connected): find the account by the company's domain (`listAccounts` `filter_domain`), then `listEmails` with `filter_account_id`; keep `status` "sent" and `from` equal to the AE's address, to any prospect at the account.
+   - If the AE's latest email is inside the window that flagged the deal (2, 3 or 5 days), remove the deal from the flagged list. Otherwise keep it.
+6. **Action items (light touch).** For each remaining flagged deal, skim recent engagements only to find a clear open action item on the prospect's or the AE's side. Only use items supported by logged activity; if none, say nothing about action items.
+7. Post ONE compact message per AE to their channel via `slack_send_message`. Skip AEs with zero flagged deals. Format:
 
    ```
    Good morning <first name>, <N> outbound deals to follow up on:
@@ -50,7 +54,7 @@ Excluded deal stages: Unqualified To Buy (`1955572453`), Duplicate - N/A (`33193
    ```
 
    One line per deal. "Sourced by: X" is bold. The note is the open action item and whose court it is ("Prospect owes signature", "You owe revised quote", "Overdue: decision due Nov 5") or, if none, the reason flagged ("Contract sent, quiet 8d"). Omit $amount if empty. No per-deal bullet blocks or suggested-next-step lines. Cap at 10, most urgent first; end with "+N more in HubSpot" if truncated.
-7. Deal link: `https://app.hubspot.com/contacts/243178497/record/0-3/{id}`
+8. Deal link: `https://app.hubspot.com/contacts/243178497/record/0-3/{id}`
 
 ## Rules
 - Read-only on HubSpot. Never modify records.
