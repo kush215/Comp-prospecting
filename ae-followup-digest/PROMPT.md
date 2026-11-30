@@ -60,3 +60,4 @@ Excluded deal stages: Unqualified To Buy (`1955572453`), Duplicate - N/A (`33193
 - Read-only on HubSpot. Never modify records.
 - Post only to the three channels above, only to the channel matching the deal's owner.
 - Thresholds are starting values; tune after a week.
+- Report (weekly): lists only deals with no team email, call or LinkedIn message in the last 7 days; see the weekly refresh task.
