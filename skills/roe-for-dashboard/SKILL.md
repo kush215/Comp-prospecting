@@ -91,7 +91,7 @@ Record per domain:
 ```
 `eligible` is `true` only when `blockers` is empty **and** every check in the prospect's `required_checks` is in `checks_completed`. The dashboard rejects anything else claiming eligible.
 
-Pace yourself: at most 40 domains per run (the dashboard sends at most that many).
+Pace yourself: at most 80 domains per run (the dashboard sends at most that many; up to 20 are YC or funding, the rest closed lost).
 
 ## 2b. Recheck accounts already assigned
 
