@@ -17,16 +17,17 @@ This skill sends real outreach: enrolling starts the sequence (step 1 is usually
      DASH="$(jq -r .dashboard_url ~/.comp-prospecting/config.json)"
      AUTH=(-H "Authorization: Bearer $(jq -r .dashboard_ingest_token ~/.comp-prospecting/config.json)")
      REP_EMAIL="$(jq -r .rep_email ~/.comp-prospecting/config.json)"
-   else   # cloud task (started from the dashboard or on a schedule): the environment adds the header; the task's prompt names the rep
-     DASH="https://comp-ai-revenue.vercel.app"; AUTH=(); REP_EMAIL="<rep email from the task prompt>"
+   else   # cloud task (started from the dashboard or on a schedule): the environment adds the header (the rep's personal key, or the shared token)
+     DASH="https://comp-ai-revenue.vercel.app"; AUTH=()
+     REP_EMAIL="<the email the task prompt names; if it says to use the Nooks login, the email Nooks getMe returns>"
    fi
    ```
-2. **Confirm you are that rep in both tools, or stop.** Nooks `getMe` must return `email` = `REP_EMAIL`; note its `userId` (the enrollment owner). HubSpot `get_user_details` must return the same email; note the rep's HubSpot owner ID. If either doesn't match, stop and say whose login is connected. Never enroll one rep's queue under another rep's login.
+2. **Confirm you are that rep in both tools, or stop.** Nooks `getMe` must return `email` = `REP_EMAIL` (when REP_EMAIL comes from `getMe`, this holds by definition); note its `userId` (the enrollment owner). HubSpot `get_user_details` must return the same email; note the rep's HubSpot owner ID. If either doesn't match, stop and say whose login is connected. Never enroll one rep's queue under another rep's login.
 3. Claim the queue:
    ```bash
    curl -sS -X POST "$DASH/api/enrollments/claim" "${AUTH[@]}" -H "Content-Type: application/json" -d "{\"rep_email\":\"$REP_EMAIL\"}"
    ```
-   Each request has `id`, `sequence {id, name}`, `account {name, domain, hubspot_company_id, source}`, and `people [{person_id, first_name, last_name, title, linkedin_url, email, hubspot_contact_id}]`. If `requests` is empty, say so and stop.
+   With a personal key the dashboard already knows whose queue it is: it answers 403 if `rep_email` isn't that key's rep (stop and report it), and the response's `rep_email` must equal `REP_EMAIL` (stop if not). Each request has `id`, `sequence {id, name}`, `account {name, domain, hubspot_company_id, source}`, and `people [{person_id, first_name, last_name, title, linkedin_url, email, hubspot_contact_id}]`. If `requests` is empty, say so and stop.
 
 ## 1. For each request
 
