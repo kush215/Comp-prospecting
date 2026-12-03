@@ -17,7 +17,7 @@ This skill sends real outreach: enrolling starts the sequence (step 1 is usually
      DASH="$(jq -r .dashboard_url ~/.comp-prospecting/config.json)"
      AUTH=(-H "Authorization: Bearer $(jq -r .dashboard_ingest_token ~/.comp-prospecting/config.json)")
      REP_EMAIL="$(jq -r .rep_email ~/.comp-prospecting/config.json)"
-   else   # cloud scheduled task: the environment adds the header; the task's prompt names the rep
+   else   # cloud task (started from the dashboard or on a schedule): the environment adds the header; the task's prompt names the rep
      DASH="https://comp-ai-revenue.vercel.app"; AUTH=(); REP_EMAIL="<rep email from the task prompt>"
    fi
    ```
@@ -66,7 +66,14 @@ Include revealed details on any person: `"last_name"`, `"linkedin_url"`, `"email
 
 ## 2. After enrolling
 
-About 2 minutes after the last enrollment, check that step 1's LinkedIn connection requests went out (`listTasks` with `filter_sequence_id`, `filter_action=linkedin_connection_request`, `filter_updatedAt_gte=<enroll time>`). List any that aren't `finished` as "connection request may not have sent: check in Nooks".
+Don't wait around to check the LinkedIn connection requests: the rep sees the result on the dashboard, and Nooks sends step 1 within a minute or so. If this is an interactive session and the rep asks, check then with `listTasks` (`filter_sequence_id`, `filter_action=linkedin_connection_request`, `filter_updatedAt_gte=<enroll time>`).
+
+## Speed
+
+This often runs because a rep just clicked **Add** on the dashboard and is watching the card, so keep it quick:
+- Work on all claimed people together, not one request at a time: one Nooks `listProspects` per email batch, **one** `apollo_people_bulk_match` for everyone who needs a reveal (up to 10 per call), one `createCrmProspects` preview and write per account.
+- Make independent calls in parallel (the Nooks check and the Apollo reveal don't depend on each other).
+- Report each request's result as soon as that request is done, so its card updates without waiting for the others.
 
 ## Rules
 
