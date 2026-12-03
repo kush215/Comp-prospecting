@@ -91,7 +91,27 @@ Record per domain:
 ```
 `eligible` is `true` only when `blockers` is empty **and** every check in the prospect's `required_checks` is in `checks_completed`. The dashboard rejects anything else claiming eligible.
 
-Pace yourself: at most 80 domains per run (the dashboard sends at most that many; up to 20 are YC or funding, the rest closed lost).
+Pace yourself: check only the domains the dashboard sent in step 2 (it decides the batch size; part of each batch is reserved for YC and funding, the rest is closed lost).
+
+### Helpers (keep runs cheap)
+
+Steps 3, 2b and 3b are lookups, so hand them to helper agents on the small model and keep your own session for planning, checking their work and sending:
+
+- **Always start helpers with the Agent tool's `model: "haiku"`.** Never run them on a larger model to "be safe": the dashboard already rejects any eligible result that lacks a completed check, and step 3's fail-closed rule turns anything a helper can't settle into an error, which is retried next run.
+- **Batch size:** about 20 domains per step-3 helper (so 4 helpers for 80 domains), and about 40 accounts per step-2b helper. Fewer, larger helpers cost less than many small ones, because each helper pays to load the skill and tools.
+- **Give each helper everything it needs in its prompt**, because it can't see this file or your conversation:
+  - step 3's checks 1-7 and the per-domain record format, **copied word for word**;
+  - `CUTOFF`, `OWNERS` with their names, each prospect's `required_checks`, `dealId`/`dealName` where present;
+  - the hard rules from step 0.3, plus the file path to write its records to (`$OUT/batch-<n>-<run_id>.json`).
+
+  For people (step 3b), give the source order and the titles from `targeting/titles.json` the same way. Combining 3 and 3b in one helper per batch is fine.
+- **Helpers write files and reply with counts only** (domains done, eligible, blocked, errors). They don't POST anything; you do, in step 4.
+- **Check every record before you send it.** Treat a record as an `error` for that domain, never as eligible, if any of these is true:
+  - it isn't valid JSON or lacks `id` or `domain`;
+  - it says eligible while listing blockers or missing a required check;
+  - its domain isn't one you assigned to that helper.
+
+  If a whole helper fails, retry its batch once with a fresh helper. If that fails too, report the batch's domains as errors.
 
 ## 2b. Recheck accounts already assigned
 
