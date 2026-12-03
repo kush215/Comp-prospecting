@@ -39,7 +39,7 @@ Work on up to 4 accounts at a time with subagents; each returns the facts below 
 2. **Ergo** (always, even when HubSpot looks thin): one `ask_ergo_agent` per account, timezone America/New_York. Name the company, its domain and every person on the card, and ask for:
    - each person's name and title, and the last call;
    - what was said about SOC 2, ISO 27001 or HIPAA, and the blocker;
-   - any request to reconnect later or stop contact, and any opt-out;
+   - any request to reconnect later or to stop contact, and any opt-out;
    - quote and deal status, amount and owner;
    - email activity including anything sent in the last week;
    - other contacts at the company.
@@ -53,11 +53,12 @@ Ergo is sometimes wrong about dates, timelines and deadlines. Sanity-check anyth
 
 **Hold** (status `flagged`, with the reason in `flag`) when any of these is true. Still write the notes, and leave subject and body empty:
 - They asked to be contacted at a later time that hasn't come yet (e.g. "get back to me next summer"). If they deferred to a window that is now open (e.g. "revisit in Q4" and it's Q4), **don't** hold. Draft it, and say in the notes that now is the window they asked for.
-- An opt-out or unsubscribe request, from them or covering them.
 - An active deal at the company in negotiation.
 - Something was already sent to them today, or a rep is mid-conversation with them.
 
 Otherwise draft (status `ready`).
+
+An email unsubscribe (HubSpot `hs_email_optout`, or an unsubscribe found in Ergo or Gmail) is **not** a reason to hold: the rep has decided to draft these anyway. Draft normally and put it in the notes, e.g. "Unsubscribed from marketing email in HubSpot (hs_email_optout); Nooks may block the send." A direct request to stop contacting them (e.g. "please stop emailing me") is different: treat it like a request to wait, hold, and quote what they said.
 
 ## 3. The email
 
@@ -101,7 +102,7 @@ Write 4 to 8 short bullets per person, each one line:
 - Deal: stage, owner, amount (say when the CRM amount differs from the quote), and "Coordinate with [owner] first." Say if the owner has left the company (the task prompt lists departed owners).
 - Prior outreach from reps, anything in the last week, and overlap with other people at the company.
 - Caveats on any line in the draft (payments, a claim you weren't sure of).
-- Opt-out: "None found; suppression status can't be verified" unless you found one.
+- Opt-out: "None found; suppression status can't be verified", or the unsubscribe you found and where.
 - Other people at the company worth a separate email, if any.
 
 ## 5. Post
