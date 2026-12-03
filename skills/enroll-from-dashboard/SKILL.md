@@ -37,7 +37,7 @@ This skill sends real outreach: enrolling starts the sequence (step 1 is usually
 **c. Reveal the people you're about to enroll (Apollo, 1 credit each; approved by the rep).** People found by the morning job's free Apollo search come without a last name, LinkedIn URL or email. For each remaining person missing any of those, reveal them with `apollo_people_bulk_match` (up to 10 per call): by Apollo ID when they have an `apollo_id`; otherwise (HubSpot and lost-deal contacts) by their email, or by name plus the account's domain. This costs **1 Apollo credit per person** and is pre-approved for exactly these people: the ones the rep queued. If Apollo shows its credit confirmation and the rep is present, confirm for this batch; never reveal anyone the rep didn't queue, and never use other paid Apollo tools.
 - Take the full name, `linkedin_url` and work email from the match. Drop an email at a different company's domain (that person may have moved on): outcome `skipped`, reason `Apollo shows a different current employer`.
 - Normalize LinkedIn to `https://www.linkedin.com/in/<slug>` (never a Sales Nav `/sales/lead/` URL).
-- Every sequence starts with a LinkedIn connection request, which silently doesn't send if the Nooks prospect has no LinkedIn URL at enrollment (see `../prospect-yc/references/nooks-linkedin-gate.md`). Anyone still without a LinkedIn URL after the reveal → outcome `skipped`, reason `no LinkedIn URL`. Anyone still without a last name → `skipped`, reason `no last name`.
+- **A missing LinkedIn URL never blocks enrollment** (rep's rule): if the email passes step c2, enroll them anyway. The sequence's step-1 LinkedIn connection request just won't send for them (see `../prospect-yc/references/nooks-linkedin-gate.md`); the email and call steps still run. Note it on their result (`"reason": "enrolled without LinkedIn: connection request won't send"`) so the card shows it. Anyone still without a last name → `skipped`, reason `no last name` (Nooks needs one to create them).
 - Put what you revealed in that person's result (`last_name`, `linkedin_url`, `email`) so the dashboard shows the full details.
 
 **c2. Validate each email before enrolling (rep's rule: a person whose email can't be validated is skipped).** Decide per person, using the email you'll enroll them with:
@@ -55,7 +55,7 @@ Only people who passed c and c2 go on to step d.
 2. Then call it with `dryRun: false` and the `previewId`. People `refused` or `failed` → outcome `failed` with Nooks' reason.
 3. **The HubSpot contact owner never blocks an enrollment**: ROE (checked before the account was assigned, and rechecked each morning) is the only thing that decides it. If a created or matched contact's `hubspot_owner_id` is empty, set it to the rep's owner ID; if it already has an owner (an AE, another rep), leave it as it is and enroll anyway. Also set `hs_linkedin_url` if it's empty. These are the only HubSpot writes allowed.
 
-**e. Verify LinkedIn on the Nooks prospect.** `listProspects filter_id=<prospect ids>`: every `linkedInUrl` must be set. If one is null, re-sync with `syncProspects {type: "hubspot", records: [contact ids]}` and re-check, up to 3 times ~15s apart. Still null → `skipped`, `no LinkedIn URL in Nooks`.
+**e. Make sure LinkedIn reached Nooks for people who have one.** `listProspects filter_id=<prospect ids>`. For anyone you sent a LinkedIn URL for whose `linkedInUrl` is still null, re-sync with `syncProspects {type: "hubspot", records: [contact ids]}` and re-check, up to 3 times ~15s apart. Still null, or they never had one → enroll anyway (outcome `enrolled`, reason `enrolled without LinkedIn: connection request won't send`). Never skip someone for a missing LinkedIn URL.
 
 **f. Enroll.** For each prospect that passed: `createSequenceState` with `prospect.id`, `sequence.id` = the request's sequence, `owner.id` = the rep's Nooks `userId`, `enrich: {emails: true, phoneNumbers: true}`. No `scheduledAt` (Nooks paces sending itself). Success → outcome `enrolled`; an error → `failed` with the message.
 
@@ -67,7 +67,7 @@ curl -sS -X POST "$DASH/api/enrollments/<id>/result" "${AUTH[@]}" -H "Content-Ty
 { "rep_email": "<REP_EMAIL>", "status": "done | partial | failed",
   "summary": "Enrolled 3 of 4 in Seed Funding V2 - AI generated",
   "people": [ { "person_id": 12, "outcome": "enrolled" },
-              { "person_id": 13, "outcome": "skipped", "reason": "no LinkedIn URL" } ] }
+              { "person_id": 13, "outcome": "skipped", "reason": "email couldn't be validated (jo@acme.com)" } ] }
 ```
 Include revealed details on any person: `"last_name"`, `"linkedin_url"`, `"email"`, and `"hubspot_contact_id"` once created. For example: `{ "person_id": 12, "outcome": "enrolled", "last_name": "Morrissey", "linkedin_url": "https://www.linkedin.com/in/...", "email": "...", "hubspot_contact_id": "123" }`.
 ```
