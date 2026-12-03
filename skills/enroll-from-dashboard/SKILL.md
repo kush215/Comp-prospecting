@@ -48,7 +48,7 @@ If any applies, don't enroll: report the request `failed` with the blocker as th
 **d. Create in HubSpot through Nooks.** Nooks `createCrmProspects` for the remaining people (up to 25): `externalAccountId` = `hubspot_company_id` if present, otherwise `accountToCreate: {name, domain}`; each person with `firstName`, `lastName`, `title`, `linkedInUrl`, and `email` if known; `enrichEmails: true`, `enrichPhoneNumbers: true`.
 1. Call it with `dryRun: true` first and read the preview: `will_create`, `will_update`, `matched_existing`, `refused`, `failed`.
 2. Then call it with `dryRun: false` and the `previewId`. People `refused` or `failed` → outcome `failed` with Nooks' reason.
-3. Make sure each created or matched HubSpot contact is owned by this rep: if its `hubspot_owner_id` is empty, set it to the rep's owner ID. Never change an owner that is already someone else; report that person as `failed` ("owned by another user in HubSpot") and don't enroll them. Also set `hs_linkedin_url` if it's empty. These are the only HubSpot writes allowed.
+3. **The HubSpot contact owner never blocks an enrollment**: the ROE recheck in step a is the only thing that decides whether to enroll. If a created or matched contact's `hubspot_owner_id` is empty, set it to the rep's owner ID; if it already has an owner (an AE, another rep), leave it as it is and enroll anyway. Also set `hs_linkedin_url` if it's empty. These are the only HubSpot writes allowed.
 
 **e. Verify LinkedIn on the Nooks prospect.** `listProspects filter_id=<prospect ids>`: every `linkedInUrl` must be set. If one is null, re-sync with `syncProspects {type: "hubspot", records: [contact ids]}` and re-check, up to 3 times ~15s apart. Still null → `skipped`, `no LinkedIn URL in Nooks`.
 
