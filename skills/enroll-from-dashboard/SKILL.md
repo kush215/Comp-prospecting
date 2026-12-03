@@ -62,7 +62,7 @@ curl -sS -X POST "$DASH/api/enrollments/<id>/result" "${AUTH[@]}" -H "Content-Ty
 Include revealed details on any person: `"last_name"`, `"linkedin_url"`, `"email"`, and `"hubspot_contact_id"` once created. For example: `{ "person_id": 12, "outcome": "enrolled", "last_name": "Morrissey", "linkedin_url": "https://www.linkedin.com/in/...", "email": "...", "hubspot_contact_id": "123" }`.
 ```
 ```
-`done` = everyone enrolled; `partial` = some enrolled; `failed` = nobody enrolled. Enrolling anyone marks the account as worked on the dashboard.
+`done` = everyone enrolled; `partial` = some enrolled; `failed` = nobody enrolled. The account stays on the rep's list after enrolling, so they can sequence the rest of its people; it leaves when they mark it worked.
 
 ## 2. After enrolling
 
