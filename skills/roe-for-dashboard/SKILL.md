@@ -76,7 +76,18 @@ Let `OWNERS` = the owner IDs from step 2, `CUTOFF` = the cutoff date.
 3. **`deals`**: for each company record, search deals associated with it (properties: `dealname`, `hs_is_closed`, `hs_is_closed_won`, `closedate`, `cancellation_date`). **Blocker** for each deal whose stage is still open (`hs_is_closed` not `true`, meaning anything other than Closed Won / Closed Lost): `Open deal: <dealname>`. **Blocker** for each deal with `hs_is_closed_won` = `true`, `closedate` within the last 400 days, and no `cancellation_date`: `Closed-won deal: <dealname>`. Closed-lost deals don't block.
 4. **`activity`**: for each company record and up to 50 contacts, search calls, emails, meetings and notes associated with that record where `hubspot_owner_id` is in `OWNERS` and `hs_timestamp` ≥ `CUTOFF`; and tasks associated with it where `hubspot_owner_id` is in `OWNERS` and `hs_createdate` ≥ `CUTOFF`. You may skip calls/emails/meetings/notes for a record whose `notes_last_updated` is empty or before `CUTOFF`, but always check tasks. **Blocker**: `<Owner name> logged a <call|email|meeting|note|task> on <YYYY-MM-DD>`.
 5. **`owner_assignment`**: from the company and contact records already fetched: **Blocker** if `hubspot_owner_id` is in `OWNERS` and `hubspot_owner_assigneddate` ≥ `CUTOFF`: `Company was assigned to <owner name> on <date>` or `A contact was assigned to <owner name> on <date>`.
-6. **`geography`** (closed-lost prospects only; closed lost targets the **US, Canada, Europe and Australia**): use the company record's `country`, `state` and `hs_country_code` from check 1 (fetch them if you didn't). A US country, a US country code, or a US state counts as US. Europe means the EU/EEA, the UK, Switzerland and the rest of geographic Europe (Albania, Andorra, Bosnia and Herzegovina, Iceland, Kosovo, Liechtenstein, Moldova, Monaco, Montenegro, North Macedonia, Norway, San Marino, Serbia, Ukraine, Vatican City); not Russia, Belarus or Turkey. If all three fields are empty, ask Apollo using only the **free** `apollo_organizations_lookup` (never `apollo_mixed_companies_search` or `apollo_organizations_enrich`, which cost credits). It returns no country, so look the domain up (`q_organization_domains_list: ["<domain>"]`) up to three times: first with `organization_locations: ["United States"]` (a match means US); then with `organization_locations: ["Europe", "Canada", "Australia"]` (a match means one of those); then with no location filter (a match there means somewhere else: report the country as "outside the US, Canada, Europe and Australia per Apollo"). No match at all means unknown. **Blocker** only if the company is known to be somewhere other than the US, Canada, Europe or Australia: `Outside the US, Canada, Europe and Australia: <country>` (South Asia, Latin America, the Middle East, Africa and the rest of Asia all block). The US, Canada, Europe, Australia and **an unknown country do not block**. Don't guess from the domain ending (`.io`, `.ai` and so on say nothing about location). Record the country you found (or "unknown") in the evidence either way.
+6. **`geography`** (closed-lost prospects only; closed lost targets the **US, Canada, Europe, Australia, New Zealand, Israel, Singapore and the UAE**): use the company record's `country`, `state` and `hs_country_code` from check 1 (fetch them if you didn't).
+   - **US:** a US country, a US country code, or a US state.
+   - **Europe:** the EU/EEA, the UK, Switzerland and the rest of geographic Europe (Albania, Andorra, Bosnia and Herzegovina, Iceland, Kosovo, Liechtenstein, Moldova, Monaco, Montenegro, North Macedonia, Norway, San Marino, Serbia, Ukraine, Vatican City); not Russia, Belarus or Turkey.
+   - **The UAE** includes Dubai and Abu Dhabi.
+   - **No location in HubSpot:** if all three fields are empty, ask Apollo using only the **free** `apollo_organizations_lookup` (never `apollo_mixed_companies_search` or `apollo_organizations_enrich`, which cost credits). It returns no country, so look the domain up (`q_organization_domains_list: ["<domain>"]`) up to three times:
+     1. with `organization_locations: ["United States"]`: a match means US;
+     2. with `organization_locations: ["Europe", "Canada", "Australia", "New Zealand", "Israel", "Singapore", "United Arab Emirates"]`: a match means one of those;
+     3. with no location filter: a match means somewhere else, so report the country as "outside our regions per Apollo".
+
+     No match at all means unknown.
+   - **Blocker** only if the company is known to be somewhere other than these regions: `Outside the US and our other regions: <country>`. South Asia, Latin America, the rest of the Middle East, Africa and the rest of Asia all block. The target regions and **an unknown country do not block**.
+   - Don't guess from the domain ending (`.io`, `.ai` and so on say nothing about location). Record the country you found (or "unknown") in the evidence either way.
 7. **`nooks`**: Nooks `listProspects` with `filter_primaryEmail` (up to 10 emails per call, all contacts from check 2) and `include: sequenceStates`. **Blocker** for any active sequence state: `In Nooks sequence <sequence name>`. If there are no contacts, the check is complete with nothing found.
 
 Record per domain:
@@ -91,7 +102,27 @@ Record per domain:
 ```
 `eligible` is `true` only when `blockers` is empty **and** every check in the prospect's `required_checks` is in `checks_completed`. The dashboard rejects anything else claiming eligible.
 
-Pace yourself: at most 80 domains per run (the dashboard sends at most that many; up to 20 are YC or funding, the rest closed lost).
+Pace yourself: check only the domains the dashboard sent in step 2 (it decides the batch size; part of each batch is reserved for YC and funding, the rest is closed lost).
+
+### Helpers (keep runs cheap)
+
+Steps 3, 2b and 3b are lookups, so hand them to helper agents on the small model and keep your own session for planning, checking their work and sending:
+
+- **Always start helpers with the Agent tool's `model: "haiku"`.** Never run them on a larger model to "be safe": the dashboard already rejects any eligible result that lacks a completed check, and step 3's fail-closed rule turns anything a helper can't settle into an error, which is retried next run.
+- **Batch size:** about 20 domains per step-3 helper (so 4 helpers for 80 domains), and about 40 accounts per step-2b helper. Fewer, larger helpers cost less than many small ones, because each helper pays to load the skill and tools.
+- **Give each helper everything it needs in its prompt**, because it can't see this file or your conversation:
+  - step 3's checks 1-7 and the per-domain record format, **copied word for word**;
+  - `CUTOFF`, `OWNERS` with their names, each prospect's `required_checks`, `dealId`/`dealName` where present;
+  - the hard rules from step 0.3, plus the file path to write its records to (`$OUT/batch-<n>-<run_id>.json`).
+
+  For people (step 3b), give the source order and the titles from `targeting/titles.json` the same way. Combining 3 and 3b in one helper per batch is fine.
+- **Helpers write files and reply with counts only** (domains done, eligible, blocked, errors). They don't POST anything; you do, in step 4.
+- **Check every record before you send it.** Treat a record as an `error` for that domain, never as eligible, if any of these is true:
+  - it isn't valid JSON or lacks `id` or `domain`;
+  - it says eligible while listing blockers or missing a required check;
+  - its domain isn't one you assigned to that helper.
+
+  If a whole helper fails, retry its batch once with a fresh helper. If that fails too, report the batch's domains as errors.
 
 ## 2b. Recheck accounts already assigned
 
