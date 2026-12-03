@@ -1,6 +1,6 @@
 ---
 name: enroll-from-dashboard
-description: Carries out the rep's queued enrollments from the Comp AI Revenue dashboard under the rep's own Nooks and HubSpot logins - ROE recheck, create the chosen people in HubSpot through Nooks (owned by the rep), enrich emails and phones, and enroll them in the Nooks sequence the rep picked. Use when the rep says "enroll my queue", "/enroll-from-dashboard", "send my queued prospects to Nooks", or a scheduled task asks for it.
+description: Carries out the rep's queued enrollments from the Comp AI Revenue dashboard under the rep's own Nooks and HubSpot logins - create the chosen people in HubSpot through Nooks (owned by the rep), enrich emails and phones, and enroll them in the Nooks sequence the rep picked. Use when the rep says "enroll my queue", "/enroll-from-dashboard", "send my queued prospects to Nooks", or a scheduled task asks for it.
 ---
 
 # /enroll-from-dashboard
@@ -30,12 +30,7 @@ This skill sends real outreach: enrolling starts the sequence (step 1 is usually
 
 ## 1. For each request
 
-**a. ROE recheck (read-only).** The account passed ROE earlier, but things change. Check in HubSpot for the account's domain (`domain` IN [d, www.d]; contacts by `hs_email_domain`):
-- any company with lifecycle `customer`, or an un-cancelled closed-won deal in the last 400 days, or any open deal (stage not Closed Won / Closed Lost);
-- any call, email, meeting, note or task in the last 30 days by **Tanish (168517632), Kush (168517645) or Patrick Serna (166883890) other than this rep**;
-- any company or contact assigned to one of those other owners in the last 30 days.
-
-If any applies, don't enroll: report the request `failed` with the blocker as the summary.
+**a. No ROE recheck here.** The account passed ROE before it was assigned, and the 7:17am ROE run rechecks every assigned account each weekday and takes it off the rep's list if anyone else starts working it. Don't check ROE again at enrollment; go straight to step b.
 
 **b. Skip people already being worked.** Nooks `listProspects` with `filter_primaryEmail` (for people with an email) and `include: sequenceStates`; also check by name at the account if there's no email. Anyone with an active sequence state → outcome `already_in_sequence` (reason: the sequence name). Don't re-enroll them.
 
@@ -48,7 +43,7 @@ If any applies, don't enroll: report the request `failed` with the blocker as th
 **d. Create in HubSpot through Nooks.** Nooks `createCrmProspects` for the remaining people (up to 25): `externalAccountId` = `hubspot_company_id` if present, otherwise `accountToCreate: {name, domain}`; each person with `firstName`, `lastName`, `title`, `linkedInUrl`, and `email` if known; `enrichEmails: true`, `enrichPhoneNumbers: true`.
 1. Call it with `dryRun: true` first and read the preview: `will_create`, `will_update`, `matched_existing`, `refused`, `failed`.
 2. Then call it with `dryRun: false` and the `previewId`. People `refused` or `failed` → outcome `failed` with Nooks' reason.
-3. **The HubSpot contact owner never blocks an enrollment**: the ROE recheck in step a is the only thing that decides whether to enroll. If a created or matched contact's `hubspot_owner_id` is empty, set it to the rep's owner ID; if it already has an owner (an AE, another rep), leave it as it is and enroll anyway. Also set `hs_linkedin_url` if it's empty. These are the only HubSpot writes allowed.
+3. **The HubSpot contact owner never blocks an enrollment**: ROE (checked before the account was assigned, and rechecked each morning) is the only thing that decides it. If a created or matched contact's `hubspot_owner_id` is empty, set it to the rep's owner ID; if it already has an owner (an AE, another rep), leave it as it is and enroll anyway. Also set `hs_linkedin_url` if it's empty. These are the only HubSpot writes allowed.
 
 **e. Verify LinkedIn on the Nooks prospect.** `listProspects filter_id=<prospect ids>`: every `linkedInUrl` must be set. If one is null, re-sync with `syncProspects {type: "hubspot", records: [contact ids]}` and re-check, up to 3 times ~15s apart. Still null → `skipped`, `no LinkedIn URL in Nooks`.
 
