@@ -24,7 +24,11 @@ A company hiring its first GRC lead, compliance manager or security engineer is 
   - Drata;
   - Sprinto;
   - Oneleet;
-  - Comp AI (trycomp.ai).
+  - Comp AI (trycomp.ai);
+  - Secureframe;
+  - Delve;
+  - Probo;
+  - Thoropass.
 
   The dashboard also rejects these, so this is a backstop.
 - **Never print, ask for or invent a token.**
