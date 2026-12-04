@@ -167,6 +167,10 @@ curl -sS -X POST "$DASH/api/people" "${AUTH[@]}" -H "Content-Type: application/j
 ```
 People never affect eligibility: a person-lookup failure is noted in the report, not treated as an ROE error.
 
+## 3c. Tier closed-lost accounts (eligible only)
+
+For every **closed-lost** domain you're about to report **eligible**, follow `skills/tier-closed-lost/SKILL.md` (sections 1–4) and add its tier object to that result as `"tier": {...}`. Use Haiku helpers for the evidence, as that skill says, and decide the tiers yourself. Tiering never changes eligibility: an account you exclude or hold still goes in `results` as eligible, with the tier object saying `exclude` or `hold_until`, and the dashboard handles it. If tiering fails for an account, send it without a tier; it will be tiered later.
+
 ## 4. Send results
 
 Send results only once, after step 3 has finished for every domain from step 2. Never POST an empty or partial results file as a placeholder.
