@@ -67,7 +67,7 @@ The response gives `prospects` (`id`, `domain`, `name`, `hubspot_company_id`), t
 
 ## 3. Check each domain
 
-Run every check below, in order. As soon as a check finds a blocker you may stop checking that domain (it's not eligible either way), but a domain can only be reported **eligible** if you completed every check in that prospect's `required_checks` (from step 2): the six below for everyone, plus **`geography`** when `required_checks` lists it (closed lost and hiring). Track which ones you completed in `checks_completed`.
+Run every check below, in order. As soon as a check finds a blocker you may stop checking that domain (it's not eligible either way), but a domain can only be reported **eligible** if you completed every check in that prospect's `required_checks` (from step 2): the seven below for everyone (check 8, `size`, included), plus **`geography`** when `required_checks` lists it (closed lost and hiring). Track which ones you completed in `checks_completed`.
 
 Let `OWNERS` = the owner IDs from step 2, `CUTOFF` = the cutoff date.
 
@@ -89,6 +89,11 @@ Let `OWNERS` = the owner IDs from step 2, `CUTOFF` = the cutoff date.
    - **Blocker** only if the company is known to be somewhere other than these regions: `Outside the US and our other regions: <country>`. South Asia, Latin America, the rest of the Middle East, Africa and the rest of Asia all block. The target regions and **an unknown country do not block**.
    - Don't guess from the domain ending (`.io`, `.ai` and so on say nothing about location). Record the country you found (or "unknown") in the evidence either way.
 7. **`nooks`**: Nooks `listProspects` with `filter_primaryEmail` (up to 10 emails per call, all contacts from check 2) and `include: sequenceStates`. **Blocker** for any active sequence state: `In Nooks sequence <sequence name>`. If there are no contacts, the check is complete with nothing found.
+8. **`size`** (everyone): enterprises, companies over **1,000** employees, are never worked.
+   - **HubSpot first:** if a company record from check 1 has `numberofemployees` over 1000, that's the **blocker** `Enterprise: over 1,000 employees (<n> in HubSpot)`.
+   - **Apollo, once per batch, free:** call `apollo_organizations_lookup` with `q_organization_domains_list` = every domain in this batch (up to 100 per call) and `organization_num_employees_ranges: ["1001,10000000"]`, `per_page: 100`. Any domain it returns is a **blocker**: `Enterprise: over 1,000 employees (Apollo)`.
+   - **Completion:** mark `size` completed for every domain once that call succeeded. A domain Apollo doesn't return, or doesn't know, is not blocked.
+   - **Never** use `apollo_mixed_companies_search` or `apollo_organizations_enrich` for this; they cost credits.
 
 Record per domain:
 ```json
