@@ -14,6 +14,7 @@ Sales Navigator page → YC + fit check (one slow, read-only research agent) →
 | `/enroll-from-dashboard` | ✅ v0.1 — "enroll my queue": carries out the rep's queued enrollments from the dashboard under their own Nooks and HubSpot logins (ROE recheck, HubSpot contact via Nooks, email + phone enrichment, LinkedIn gate, enroll) |
 | `/cl-drafts-for-dashboard` | ✅ v0.1 — writes closed-lost re-engagement emails ahead of time for the people on the rep's closed-lost cards (HubSpot + Ergo + Gmail research, one draft per person, holds anyone who shouldn't be emailed yet) and posts them to the dashboard |
 | `/scans-to-hubspot` | ✅ v0.1 — writes finished compliance scans from the dashboard to HubSpot companies (`compliance_tool`, `compliance_scanner_summary`), creating the company if needed, so Nooks uses them in email copy |
+| `/tier-closed-lost` | ✅ v0.1 — tiers closed-lost accounts (Tier 1/2/3) with a "why we lost" blurb, and excludes or holds accounts that should not be worked now; used inside `/roe-for-dashboard` and on its own for a backfill |
 | `/roe-for-dashboard` | ✅ v0.1 — unattended ROE checks (HubSpot + Nooks, read-only) and closed-lost deals for the dashboard while it has no HubSpot token |
 | `/funding-to-dashboard` | ✅ v0.1 — unattended morning scan of Fundup + FinSMEs that sends qualified companies to the Comp AI Revenue dashboard (no HubSpot/Nooks writes). Scheduling: `skills/funding-to-dashboard/references/scheduling.md` |
 
