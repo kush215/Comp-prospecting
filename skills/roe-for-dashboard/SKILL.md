@@ -67,7 +67,7 @@ The response gives `prospects` (`id`, `domain`, `name`, `hubspot_company_id`), t
 
 ## 3. Check each domain
 
-Run every check below, in order. As soon as a check finds a blocker you may stop checking that domain (it's not eligible either way), but a domain can only be reported **eligible** if you completed every check in that prospect's `required_checks` (from step 2): the six below for everyone, plus **`geography`** for `closed_lost` prospects. Track which ones you completed in `checks_completed`.
+Run every check below, in order. As soon as a check finds a blocker you may stop checking that domain (it's not eligible either way), but a domain can only be reported **eligible** if you completed every check in that prospect's `required_checks` (from step 2): the six below for everyone, plus **`geography`** when `required_checks` lists it (closed lost and hiring). Track which ones you completed in `checks_completed`.
 
 Let `OWNERS` = the owner IDs from step 2, `CUTOFF` = the cutoff date.
 
@@ -76,7 +76,7 @@ Let `OWNERS` = the owner IDs from step 2, `CUTOFF` = the cutoff date.
 3. **`deals`**: for each company record, search deals associated with it (properties: `dealname`, `hs_is_closed`, `hs_is_closed_won`, `closedate`, `cancellation_date`). **Blocker** for each deal whose stage is still open (`hs_is_closed` not `true`, meaning anything other than Closed Won / Closed Lost): `Open deal: <dealname>`. **Blocker** for each deal with `hs_is_closed_won` = `true`, `closedate` within the last 400 days, and no `cancellation_date`: `Closed-won deal: <dealname>`. Closed-lost deals don't block.
 4. **`activity`**: for each company record and up to 50 contacts, search calls, emails, meetings and notes associated with that record where `hubspot_owner_id` is in `OWNERS` and `hs_timestamp` ≥ `CUTOFF`; and tasks associated with it where `hubspot_owner_id` is in `OWNERS` and `hs_createdate` ≥ `CUTOFF`. You may skip calls/emails/meetings/notes for a record whose `notes_last_updated` is empty or before `CUTOFF`, but always check tasks. **Blocker**: `<Owner name> logged a <call|email|meeting|note|task> on <YYYY-MM-DD>`.
 5. **`owner_assignment`**: from the company and contact records already fetched: **Blocker** if `hubspot_owner_id` is in `OWNERS` and `hubspot_owner_assigneddate` ≥ `CUTOFF`: `Company was assigned to <owner name> on <date>` or `A contact was assigned to <owner name> on <date>`.
-6. **`geography`** (closed-lost prospects only; closed lost targets the **US, Canada, Europe, Australia, New Zealand, Israel, Singapore and the UAE**): use the company record's `country`, `state` and `hs_country_code` from check 1 (fetch them if you didn't).
+6. **`geography`** (only when the prospect's `required_checks` lists it, today closed lost and hiring; both target the **US, Canada, Europe, Australia, New Zealand, Israel, Singapore and the UAE**): use the company record's `country`, `state` and `hs_country_code` from check 1 (fetch them if you didn't).
    - **US:** a US country, a US country code, or a US state.
    - **Europe:** the EU/EEA, the UK, Switzerland and the rest of geographic Europe (Albania, Andorra, Bosnia and Herzegovina, Iceland, Kosovo, Liechtenstein, Moldova, Monaco, Montenegro, North Macedonia, Norway, San Marino, Serbia, Ukraine, Vatican City); not Russia, Belarus or Turkey.
    - **The UAE** includes Dubai and Abu Dhabi.
@@ -102,7 +102,7 @@ Record per domain:
 ```
 `eligible` is `true` only when `blockers` is empty **and** every check in the prospect's `required_checks` is in `checks_completed`. The dashboard rejects anything else claiming eligible.
 
-Pace yourself: check only the domains the dashboard sent in step 2 (it decides the batch size; part of each batch is reserved for YC and funding, the rest is closed lost).
+Pace yourself: check only the domains the dashboard sent in step 2 (it decides the batch size; part of each batch is reserved for YC, funding and hiring, the rest is closed lost).
 
 ### Helpers (keep runs cheap)
 
