@@ -17,6 +17,7 @@ Sales Navigator page → YC + fit check (one slow, read-only research agent) →
 | `/tier-closed-lost` | ✅ v0.1 — tiers closed-lost accounts (Tier 1/2/3) with a "why we lost" blurb, and excludes or holds accounts that should not be worked now; used inside `/roe-for-dashboard` and on its own for a backfill |
 | `/roe-for-dashboard` | ✅ v0.1 — unattended ROE checks (HubSpot + Nooks, read-only) and closed-lost deals for the dashboard while it has no HubSpot token |
 | `/funding-to-dashboard` | ✅ v0.1 — unattended morning scan of Fundup + FinSMEs that sends qualified companies to the Comp AI Revenue dashboard (no HubSpot/Nooks writes). Scheduling: `skills/funding-to-dashboard/references/scheduling.md` |
+| `/hiring-to-dashboard` | ✅ v0.1: an unattended daily search of Ashby, Greenhouse and Lever boards for security and compliance roles. It checks size with Apollo's free company search and sends companies under 500 employees to the dashboard's Hiring play. No HubSpot or Nooks writes. |
 
 ## What each rep needs
 - Claude Code (desktop app or CLI) with these connectors signed in **as themselves**: HubSpot, Nooks, Apollo, Slack, and Claude in Chrome.
