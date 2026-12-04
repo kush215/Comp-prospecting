@@ -28,7 +28,8 @@ A company hiring its first GRC lead, compliance manager or security engineer is 
   - Secureframe;
   - Delve;
   - Probo;
-  - Thoropass.
+  - Thoropass;
+  - ZenGRC (Reciprocity).
 
   The dashboard also rejects these, so this is a backstop.
 - **Never print, ask for or invent a token.**
@@ -65,28 +66,34 @@ site:<board> "IT manager" OR "security operations manager"
 site:<board> "security analyst" SOC 2
 ```
 
-That's at most 32 searches. Stop early once you have **60 distinct boards**.
+That's at most 32 searches. Stop early once you have **60 distinct companies**.
 
-From each result URL, take the board and its name (the first path segment):
+**Read each result as a company, not just a URL.**
 
-| URL | board | slug |
-|---|---|---|
-| `https://jobs.ashbyhq.com/acme/…` | `ashby` | `acme` |
-| `https://job-boards.greenhouse.io/acme/jobs/…` or `https://boards.greenhouse.io/acme/…` | `greenhouse` | `acme` |
-| `https://jobs.lever.co/acme/…` | `lever` | `acme` |
+| Result | What to keep |
+|---|---|
+| `https://jobs.ashbyhq.com/acme/…` | company, `board: "ashby"`, `slug: "acme"` |
+| `https://job-boards.greenhouse.io/acme/jobs/…` or `https://boards.greenhouse.io/acme/…` | company, `board: "greenhouse"`, `slug: "acme"` |
+| `https://jobs.lever.co/acme/…` | company, `board: "lever"`, `slug: "acme"` |
+| **A copy of the posting on another site.** Search engines barely index Ashby's own pages, so Ashby searches mostly return job aggregators that repost them. | The **company name** the result names as the employer, with no board or slug. The dashboard finds the company's real board (Ashby, Greenhouse or Lever) from its name and domain. |
 
-Skip these results:
-- **Recruiters and staffing agencies.** The slug or the posting says recruiting, staffing or talent agency, or "on behalf of our client".
+**Skip these results:**
+- **Old or closed postings.** Search engines keep job pages listed for months after the role closes, and most of the last test run's rejections were these. Skip a result when:
+  - its date is more than 4 months ago;
+  - the snippet says the job is closed, filled, expired or "no longer accepting applications";
+  - it's a 404.
+
+  When a result has no date, keep it; the dashboard checks the live board.
+- **Recruiters and staffing agencies.** The slug, the employer or the posting says recruiting, staffing or talent agency, or "on behalf of our client".
 - **Postings that are clearly finance compliance.** AML, KYC, BSA, sanctions, lending or insurance licensing.
 - **Large companies.** Results that plainly name a company of thousands of people, such as a public company.
-
-Note the company name the result shows, for step 2.
+- **Competitors** (Hard rules).
 
 ## 2. Company, domain, size, funding (Apollo, free)
 
 Use only `apollo_organizations_lookup`. It's free, and it returns just name and domain, but its filters tell you size and recent funding.
 
-1. **Domain.** For each board, look up `q_organization_fuzzy_name` = the company name, `per_page: 5`.
+1. **Domain.** For each company, look up `q_organization_fuzzy_name` = the company name, `per_page: 5`.
    - Pick the organization whose name matches and whose website fits the company in the posting.
    - If none clearly matches, drop it as "no Apollo match".
    - Take `domain` without www.
@@ -123,6 +130,8 @@ Write the payload with `python3 -I` to `$OUT/hiring.json`, at most 60 companies 
 }
 ```
 
+Include `board` and `slug` only when the result was the company's own board. For a company found through a copied posting, leave both out. The JSON must stay valid, with no comments.
+
 ```bash
 curl -sS -X POST "$DASH/api/ingest/hiring" "${AUTH[@]}" -H "Content-Type: application/json" --data-binary @"$OUT/hiring.json"
 ```
@@ -132,6 +141,6 @@ The response is `{ "ok", "received", "new", "rejected": { "<reason>": <count> } 
 ## Summary
 
 Counts only:
-- searches run, and distinct boards found;
+- searches run, distinct companies found, and how many came with their board vs. from a copied posting;
 - dropped, by reason: recruiter, competitor, no Apollo match, 500+ employees, outside regions, already in the dashboard;
 - sent; added by the dashboard; rejected by the dashboard, by reason.
