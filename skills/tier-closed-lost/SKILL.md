@@ -10,7 +10,7 @@ Tiering decides which closed-lost accounts reach reps first. Every account still
 ## Where the accounts come from
 
 - **Inside /roe-for-dashboard:** every closed-lost domain you are about to report **eligible**. Add the tier object below to that result as `"tier": {...}`. Accounts that fail ROE are never tiered.
-- **On its own (backfill):** `curl -sS "$DASH/api/tiers/pending" "${AUTH[@]}"` returns `{ "accounts": [ { "prospect_id", "domain", "name", "rep", "hubspot_company_id", "deal": { "id", "name", "amount", "lost_reason", "opened_on", "lost_on" } } ] }`. Tier them all, then POST (step 4).
+- **On its own (backfill):** `curl -sS "$DASH/api/tiers/pending" "${AUTH[@]}"` returns `{ "accounts": [ { "prospect_id", "domain", "name", "rep", "hubspot_company_id", "hiring", "deal": { "id", "name", "amount", "lost_reason", "opened_on", "lost_on" } } ] }`. `hiring` is the dashboard's job-board check (see step 1, item 5). Tier them all, then POST (step 4).
 
 Today's date is the date in America/New_York. All windows below are measured from it.
 
@@ -40,8 +40,10 @@ For each account, record (use `null` when unknown; never guess):
 5. **One web search** for the company name and domain, covering since the lost date:
    - acquired or shut down;
    - new funding;
-   - hiring for security or compliance;
+   - hiring for security or compliance, **only when the dashboard's `hiring` is `null`** (not checked yet). When it is a list, use it instead: each entry is an open role on their own job board (`title`, `family`, `posted_on`), open 4 months or less. A non-empty list counts as "hiring for security or compliance"; an empty list means they aren't;
    - a big new customer.
+
+   In the ROE run, the entry from `/api/roe/pending` carries the same list as `hiringRoles` (`postedOn` instead of `posted_on`).
 
    Keep only results that clearly name this company.
 
@@ -69,7 +71,7 @@ Read the evidence files and apply these rules in order.
 |---|---|
 | Original contact still at the company | +3 |
 | Verbal yes / proposal sent / demo held (highest that applies) | +3 / +2 / +1 |
-| New funding, or hiring for security or compliance, since the loss | +2 |
+| New funding, or hiring for security or compliance, since the loss (job-board roles count) | +2 |
 | Deal amount of $10,000 or more | +1 |
 
 **Tier 2** at 4 or more points. **Tier 3** below 4. Also apply these:
