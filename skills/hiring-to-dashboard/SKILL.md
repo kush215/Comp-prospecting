@@ -32,7 +32,8 @@ A company hiring its first GRC lead, compliance manager or security engineer is 
   - Delve;
   - Probo;
   - Thoropass;
-  - ZenGRC (Reciprocity).
+  - ZenGRC (Reciprocity);
+  - Scrut Automation (scrut.io).
 
   The dashboard also rejects these, so this is a backstop.
 - **Never send a staffing firm, recruiter or IT staffing consultancy as a company.** Send the company it is hiring for, only when a posting names that company (section D). Never guess the client.
@@ -85,7 +86,16 @@ Use helper agents for this section and section B, as the task prompt says. Call 
 Make it **twice**, once with `organization_num_employees_ranges: ["1,150"]` (those get `size_band: "1-150"`) and once with `["151,499"]` (`size_band: "151-499"`). Take page 1 of each, and page 2 only when page 1 was full. That's at most 4 calls.
 
 Apollo says the company has *some* matching posting, but not which one, and it matches loosely. The dashboard confirms the actual role on the company's board. **Before keeping a result, sort it:**
-- **Staffing firm, recruiter, or IT staffing consultancy.** The name or domain says recruiting, staffing, talent, search partners or "IT solutions/consulting" placing contractors, or it's plainly a staffing agency. Keep it aside for **section D** and don't send it.
+- **Staffing firm, recruiter, talent marketplace, or IT staffing / outsourcing firm.** Keep it aside for **section D**, and don't send it. Signs, any one is enough:
+  - The name or domain says recruiting, staffing, talent, search, placement, "workforce", or "IT solutions" / "IT services" / "consulting".
+  - Its description or site says it places people at other companies:
+    - "hire remote talent", "pre-vetted engineers", "staff augmentation";
+    - "we match companies with…", "talent marketplace", "offshore / nearshore team";
+    - "employer of record", or "outsourcing".
+  - It runs its own jobs site full of roles at *other* companies, such as a `jobs.<firm>.com` listing clients' openings.
+  - A careers or jobs page with far more openings than the company could have staff for, across unrelated fields.
+
+  When unsure, treat it as a staffing firm. A real company that missed here can still come in through a later search.
 - **Competitor:** drop it.
 - **Otherwise:** keep it, with `found_via: "apollo"`.
 
@@ -125,10 +135,10 @@ All of these get `found_via: "search"`.
   - a 404.
 
   Search engines keep closed jobs listed for months. When a result has no date, keep it.
-- **Staffing firms and recruiters.** Put them aside for section D.
+- **Staffing firms, recruiters, talent marketplaces and IT outsourcing firms** (the signs in section A). Put them aside for section D.
 - **Finance compliance:** AML, KYC, BSA, sanctions, lending or insurance licensing.
 - **Large companies:** results that plainly name a company of thousands of people.
-- **Competitors.**
+- **Competitors**, including any other compliance-automation vendor (SOC 2 / ISO 27001 / GRC software). If you find one that isn't on the list, drop it, and name it in the summary so it can be added.
 
 ## C. Hacker News "Who is hiring" (monthly)
 
@@ -218,6 +228,7 @@ Counts only:
 - **Found, by source:** Apollo, web search (own board vs copied posting), Hacker News (or "no new thread"), staffing (firms checked, clients named);
 - **Dropped, by reason:**
   - staffing firm with no client named;
+  - any compliance-software vendor not on the competitor list (name these, so they can be added);
   - competitor;
   - no Apollo match;
   - 500+ employees;
