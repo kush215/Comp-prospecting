@@ -23,7 +23,7 @@ fi
 curl -sS "$DASH/api/drafts/pending?rep_email=$REP_EMAIL" "${AUTH[@]}"
 ```
 
-The response has `rep_name` and `accounts[]`, each with `prospect_id`, `name`, `domain`, `hubspot_company_id`, `deal {name, id, amount, lost_reason, opened_on, lost_on}`, `people[]` still needing a draft (`name`, `title`, `email` or null, `source`, `hubspot_contact_id`, `note`), and `already_drafted[]` (people at that account who already have one, with the body). If `accounts` is empty, say so and stop. A 401/403/503 means stop and report the message. Never print, ask for, or invent a token.
+The response has `rep_name` and `accounts[]`, each with `prospect_id`, `name`, `domain`, `hubspot_company_id`, `deal {name, id, amount, lost_reason, opened_on, lost_on}`, `people[]` still needing a draft (`name`, `title`, `email` or null, `source`, `hubspot_contact_id`, `note`), `followups_needed[]` (people whose 1st email exists but who are missing follow-ups, with that `subject`, `body` and the follow-ups they already `have`), and `already_drafted[]` (everything already written at that account: subject, body and follow-ups). The response also has `proof_points[]` (each with `customer`, `results[]` and `fits[]`) and `offers[]`: the **only** customer results and offers you may cite. If `accounts` is empty, say so and stop. A 401/403/503 means stop and report the message. Never print, ask for, or invent a token.
 
 Today's date is the date in America/New_York. Sign every draft with the rep's first name (from `rep_name`).
 
@@ -60,36 +60,131 @@ Otherwise draft (status `ready`).
 
 An email unsubscribe (HubSpot `hs_email_optout`, or an unsubscribe found in Ergo or Gmail) is **not** a reason to hold: the rep has decided to draft these anyway. Draft normally and put it in the notes, e.g. "Unsubscribed from marketing email in HubSpot (hs_email_optout); Nooks may block the send." A direct request to stop contacting them (e.g. "please stop emailing me") is different: treat it like a request to wait, hold, and quote what they said.
 
-## 3. The email
+## 3. The emails
 
-Short, plain, signed with the rep's first name:
+Write **five emails per person**, in Closed Lost V2's order:
+
+| Email | Sequence step | What it is |
+|---|---|---|
+| **1st** (`subject` + `body`) | Step 1, day 1 | A new email that starts the thread |
+| **2nd** (`followups` `t2`) | Step 3, day 3 | A reply in the same thread: no subject, body only |
+| **3rd** (`followups` `t3`) | Step 5, day 6 | A reply in the same thread: no subject, body only |
+| **4th** (`followups` `t4`, with `subject`) | Step 7, day 10 | **A new thread** with its own subject |
+| **5th** (`followups` `t5`) | Step 9, day 15 | The last one: a reply in the 4th email's thread, body only |
+
+Every email is short and plain, sounds like a person, and is signed with the rep's first name only.
+
+### No two people at the same company get the same email
+
+Treat this as a hard rule, for every email, 1st to 5th. Before writing for anyone, read `already_drafted` for the account and everything you're writing in this run. For each email, the people at one company must differ in **angle, template and wording**, not just the name. For example, one person gets the "quick bump" 2nd email and a colleague gets the "a lot has changed on our side" one. They also get different proof points and different questions. Nothing should read as copy-pasted across the company.
+
+### Subject lines (1st and 4th emails)
+
+- **Always all lowercase,** framework names included ("soc 2", "iso 27001", "hipaa"). The dashboard lowercases subjects anyway.
+- **Short, and about the conversation, not about us.** Pick one of these shapes, varying it across people at the same company:
+  - `convo with <first name of the previous main contact>`
+  - `soc 2 convo - <month>`
+  - `compliance convo in <month>`
+  - `<framework> convo`, e.g. `iso 27001 convo`, `hipaa convo`
+
+### The 1st email
 
 ```
-Hi [First name],
+Hi <First name>,
 
-[Open with the last touchpoint: the month plus what they said or their blocker.]
+<Last touchpoint: when, who spoke, and what they wanted or what blocked them, in their terms.>
 
-[One short paragraph on what's new at Comp AI that maps to that blocker.]
+<What's changed at Comp AI that answers that blocker: one to three short sentences.>
 
-[Soft CTA: quick chat this week, with an offer to do something useful, like refresh the quote or map where they stand.]
+<A short, human CTA. Optionally a small offer, like refreshing the quote or mapping where they stand.>
 
-[Rep first name]
+<Rep first name>
 ```
 
-- **Subject:** short, e.g. "SOC 2 at [Company]" (use the framework they cared about).
-- **Opener:**
-  - If they were the real prior contact: "We last spoke in [month]...".
-  - If they're a new contact (created recently, no history) and the real prior contact was a colleague: "Our team spoke with [colleague] in [month]..." and offer to include the colleague.
-  - Use month names, and say "of last year" when it was last year.
-- **Middle paragraph:** vary it across people at the same company (check `already_drafted` and the drafts you're writing in this run). Variants:
-  - (a) custom integrations built in under 48 hours for free, so evidence collection fits their stack, plus the audit and pen test bundled in one price;
-  - (b) auto-filled security questionnaires and a live trust portal showing only verified controls;
-  - (c) AI agents for evidence collection and monitoring, one price, no surprise fees;
-  - (d) a public API plus custom integrations.
-- **Payments**, only if cost was the blocker: "monthly, quarterly or spread payments." Quarterly is confirmed. If you use "monthly", add the note "Confirm monthly payments with the deal owner first; some reps have said no monthly plans."
+- **The opener carries the email.** Name the month, who spoke (us, or a colleague by first name), and the specific need or blocker: "getting to SOC 2 or ISO fast so deals don't stall", "a European client asked for ISO 27001", "the timing wasn't right", "Drata wouldn't let you out of the contract".
+  - If they weren't the main contact, say who was: "We last spoke with <Company> in August, when <colleague> and my colleague covered…", or "You spoke with my colleague <name> in June…".
+  - Say "of last year" when it was last year.
+- **Middle:** what changed, mapped to *their* blocker, never a feature dump. Angles, varied across people at the same company:
+  - **Lost to timing, or a small team:** AI agents collect evidence continuously across 800+ integrations and help with policies and questionnaires, so it pulls less time from product.
+  - **Speed, or deals stalling:** questionnaires auto-fill, the trust portal shows only verified controls, and the audit and pen test stay bundled.
+  - **Their stack didn't fit:** custom integrations built in under 48 hours for free, so evidence collection and policies fit their stack, with the audit and pen test bundled into one price.
+  - **Stuck with a competitor:** switching doesn't mean starting over (use the `offers` from the dashboard). Ask when their contract wraps up.
+  - **Cost:** one price with the audit and pen test, and payments spread across the year. Quarterly is confirmed. If you say "monthly", add the note "Confirm monthly payments with the deal owner first; some reps have said no monthly plans."
+- **CTA:** short and human, one line. Examples to vary from:
+  - "worth a reconnect?"
+  - "got 15 mins this week?"
+  - "open to another look or refresh?"
+  - "Would you be open to a quick chat next week? Happy to map where <Company> stands first."
+  - "If that client or others are asking again, open to a quick chat this week? Happy to refresh your quote."
+  - "Open to lining up a January start so there's no gap?"
+
+  Never stack two questions, and never write a long "let me know if…" close.
+
+### The 2nd email (reply, day 3)
+
+Two to four lines. Pick one shape per person, and use a different shape for colleagues at the same company:
+- **Quick bump with a pointed question** about *their* situation, plus a small offer:
+
+  "Quick bump on this. Is the new CTO settled in at <Company>, and is SOC 2 back on the list now that customers have been asking in sales conversations? Happy to refresh the quote whenever it's useful."
+
+  "Quick bump on this. Is the Vanta renewal coming up, or is ISO 27001 the next thing on the list at <Company>? Happy to refresh your quote and map what a switch would look like, with <colleague> if useful."
+- **"A lot has changed on our side"** (the manager's template), used as written, apart from the name:
+
+  "A lot has changed on our side since then. Comp AI is much more agent-driven across evidence, policies, and monitoring. Teams also like knowing they can be <the audit-ready guarantee, word for word from `offers`>. Worth taking a fresh look?"
+
+### The 3rd email (reply, day 6)
+
+Lead with **one customer result from the dashboard's `proof_points`**: the customer whose `fits` best match this person (framework, industry, competitor, speed), and **one** of its `results`. Customers whose `fits` say "name only" may only be named ("we work with <customer>"), never given a result. Then ask one question. Shapes, varied across colleagues:
+- **Result, then where they landed:** "<Customer> <their result from proof_points>. Curious where you ultimately landed after our last conversation: another vendor, manual process, or just pushed the project?"
+- **Thought of them, then result, then their timing:** "Thought of <Company> since your Drata contract was set to wrap up around year-end. <Customer> <their result from proof_points>. With the renewal coming up, would a quick look at how Comp AI runs SOC 2 and GDPR on one set of controls help?"
+- **Peer result, then their use case:** "<Customer>, another <their industry>, <their result from proof_points>. If SOC 2 is coming back around for your <their customers> at <Company>, worth a quick chat to see how fast we could get you there?" Use their own words for who their customers are.
+
+**Only cite customers, numbers and offers that appear in `proof_points` and `offers`, word for word in substance.** Use one `results` statement at a time, and never mix numbers from two statements. Never invent a customer, a number or a timeline. If nothing fits, use the "where did you land" question without a result.
+
+### The 4th email (new thread, day 10)
+
+A fresh start for someone who hasn't replied: **rework the 1st email's hook for a new thread**, so it reads like a new note and not a forward.
+- **Keep what made the 1st email specific:**
+  - who spoke, when, and the exact blocker or need in their words;
+  - details like the competitor they're on, or the hiring post, raise or launch you referenced.
+
+  Reword everything else.
+- **Never repeat the 2nd email's angle or the 3rd email's customer result** for this person. If you use a result, take a different one from `proof_points`.
+- **Shape**, three to five short paragraphs:
+  1. **The hook,** often as a question about their situation: "How are security reviews going now that bigger customers are asking for the SOC 2 report?"
+  2. **"I ask because…"** with one line on why that usually hurts, in their terms: engineers chasing evidence, questionnaires bouncing between teams, a deal waiting on a report.
+  3. **One line on what Comp AI does about it.**
+  4. **A short CTA:** "Would you be open to a quick benchmark against <their current tool>?", "Would a quick chat be worthwhile?", or "Could we get 15 minutes next week?" Offer to map where they stand or refresh the quote when it fits.
+- **When you've written to colleagues at the company,** open with the role angle: "I've also been in touch with <colleague>, but I figured you'd see the engineering side first." Vary the role per person (engineering, sales, ops, product, GRC). With four or more people at one company, say so in the notes, and suggest spacing out the sends.
+- **Fix anything stale before writing:**
+  - "this week" or "today" from an earlier email becomes "next week", or is dropped;
+  - avoid US holidays when offering days;
+  - drop expired promotions;
+  - "congrats on the round" becomes "congrats again", or is dropped if it's months old;
+  - "I sent <colleague> a note today" becomes "I've also been in touch with <colleague>".
+- **Subject: a variation of this person's 1st email subject,** in the same lowercase style, never the identical subject. Change the wording and keep the meaning:
+  - `soc 2 convo - may` becomes `soc 2 convo in may` or `compliance convo in may`
+  - `compliance convo with tim` becomes `previous convo with tim`
+  - `iso 27001 convo` becomes `iso 27001 convo - <month>`, or `previous iso 27001 convo`
+
+  Keep the month or name from the 1st subject when it had one. Colleagues at the same company still get different subjects.
+
+### The 5th email (last one, reply, day 15)
+
+Two to four lines. Close the loop without pressure:
+- **Open with an acknowledgement:**
+  - "Last one from me." or
+  - "Know I've been in your inbox a few times now."
+- **The one thing that matters most to them,** in a line: their blocker, deadline or project, e.g. "With the <launch> underway, guessing <their open question> is the one that matters most."
+- **An easy way back in:** "If it comes back around, just reply here and I'll pick it back up." or "No pressure, just wanted you to have it on your radar. If it's ever relevant, happy to send more info."
+- **No new pitch, no customer result and no meeting ask.**
+
+### Other rules (all emails)
+
+- **Integrations:** always "800+ integrations", never another number.
 - **SOC 2-only line:** "Our auditors being AICPA certified / changes on the audit side" is for SOC 2. Never use it for ISO-only or HIPAA-led contacts.
-- **Same-day outreach to a colleague** (found in Gmail): add a line like "I sent [colleague] a note today too." Check the address used was right.
-- **No P.S.** unless the task prompt gives a current promotion. The November 20%-off promotion has ended.
+- **Same-day outreach to a colleague** (found in Gmail): add a line like "I sent <colleague> a note today too." Check the address used was right.
+- **No P.S.** unless the task prompt gives a current promotion.
 
 ### Never claim these
 Multi-tenancy or sub-accounts, CREST, CASA, HECVAT, Cyber Essentials Plus or DSPT, NYC LL144, price matches, a fresh sandbox or trial, HITRUST timelines, ISO 42001, or guaranteed certification. Never put a quote or price in the email. Never attribute one person's statements to another.
@@ -113,7 +208,13 @@ One POST per account, once its drafts are written:
 curl -sS -X POST "$DASH/api/drafts" "${AUTH[@]}" -H "Content-Type: application/json" -d @/tmp/drafts-<prospect_id>.json
 ```
 
-The payload is `{ "rep_email": "<REP_EMAIL>", "drafts": [ { "prospect_id", "person_name" (exactly as given), "status": "ready" | "flagged", "subject", "body", "flag", "notes": [...] } ] }`. Write the file with `python3 -I` so quoting and newlines survive. Check the response: `saved` should equal the number you sent, and anything in `rejected` gets reported in your summary.
+The payload is `{ "rep_email": "<REP_EMAIL>", "drafts": [ { "prospect_id", "person_name" (exactly as given), "status": "ready" | "flagged", "subject", "body", "followups": [ { "step": "t2", "body" }, { "step": "t3", "body" }, { "step": "t4", "subject", "body" }, { "step": "t5", "body" } ], "flag", "notes": [...] } ] }`.
+- **Ready drafts** carry all five emails. Flagged ones carry no emails.
+- **People in `followups_needed`** already have a 1st email, and maybe some follow-ups (listed in `have`). Send back their `subject`, `body` and every follow-up in `have` **unchanged**, so the dashboard keeps them and their Nooks fills. Add the missing ones, written to fit with what they already have. Make those differ from their colleagues' emails, as above. Write the file with `python3 -I` so quoting and newlines survive. Check the response: `saved` should equal the number you sent, and anything in `rejected` gets reported in your summary.
+
+## 6. Drafts into Nooks
+
+After posting, run `../drafts-to-nooks/SKILL.md` with the same `DASH`, `AUTH` and `REP_EMAIL`. It fills drafts for people who are already enrolled in Closed Lost V2, including ones whose first-email task didn't exist yet when they were enrolled. It never sends.
 
 ## Speed
 
