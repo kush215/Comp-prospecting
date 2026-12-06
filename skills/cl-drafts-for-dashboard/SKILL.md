@@ -128,7 +128,7 @@ Two to four lines. Pick one shape per person, and use a different shape for coll
   "Quick bump on this. Is the Vanta renewal coming up, or is ISO 27001 the next thing on the list at <Company>? Happy to refresh your quote and map what a switch would look like, with <colleague> if useful."
 - **"A lot has changed on our side"** (the manager's template), used as written, apart from the name:
 
-  "A lot has changed on our side since then. Comp AI is much more agent-driven across evidence, policies, and monitoring. Teams also like knowing they can be audit-ready within 14 days or get their money back, with less than 10 hours of work on their side. Worth taking a fresh look?"
+  "A lot has changed on our side since then. Comp AI is much more agent-driven across evidence, policies, and monitoring. Teams also like knowing they can be <the audit-ready guarantee, word for word from `offers`>. Worth taking a fresh look?"
 
 ### The 3rd email (reply, day 6)
 
