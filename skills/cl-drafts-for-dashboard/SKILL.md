@@ -133,9 +133,9 @@ Two to four lines. Pick one shape per person, and use a different shape for coll
 ### The 3rd email (reply, day 6)
 
 Lead with **one customer result from the dashboard's `proof_points`**: the one whose `fits` best match this person (framework, industry, competitor, speed). Then ask one question. Shapes, varied across colleagues:
-- **Result, then where they landed:** "<Customer> got SOC 2 Type II audit-ready in 2 weeks and saved 120 employee hours. Curious where you ultimately landed after our last conversation: another vendor, manual process, or just pushed the project?"
-- **Thought of them, then result, then their timing:** "Thought of <Company> since your Drata contract was set to wrap up around year-end. <Customer> got SOC 2 and GDPR done in 3 months and saved about 200 hours. With the renewal coming up, would a quick look at how Comp AI runs SOC 2 and GDPR on one set of controls help?"
-- **Peer result, then their use case:** "<Customer>, another fintech, got audit-ready in 20 days with Comp AI and landed a $100k customer. If SOC 2 is coming back around for your <their customers> at <Company>, worth a quick chat to see how fast we could get you there?" Use their own words for who their customers are.
+- **Result, then where they landed:** "<Customer> <their result from proof_points>. Curious where you ultimately landed after our last conversation: another vendor, manual process, or just pushed the project?"
+- **Thought of them, then result, then their timing:** "Thought of <Company> since your Drata contract was set to wrap up around year-end. <Customer> <their result from proof_points>. With the renewal coming up, would a quick look at how Comp AI runs SOC 2 and GDPR on one set of controls help?"
+- **Peer result, then their use case:** "<Customer>, another <their industry>, <their result from proof_points>. If SOC 2 is coming back around for your <their customers> at <Company>, worth a quick chat to see how fast we could get you there?" Use their own words for who their customers are.
 
 **Only cite customers, numbers and offers that appear in `proof_points` and `offers`, word for word in substance.** Never invent a customer, a number or a timeline. If nothing fits, use the "where did you land" question without a result.
 
