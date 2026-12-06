@@ -1,6 +1,6 @@
 ---
 name: drafts-to-nooks
-description: Puts the rep's closed-lost email drafts from the Comp AI Revenue dashboard into the first email of each enrolled person's Closed Lost V2 sequence in Nooks, replacing the step's template copy, so the rep only has to open the task and send. Never sends and never overwrites an email the rep edited. Runs at the end of /enroll-from-dashboard and of /cl-drafts-for-dashboard, or on its own. Use when the rep says "put my drafts in Nooks", "/drafts-to-nooks", or a task asks for it.
+description: Puts the rep's closed-lost email drafts from the Comp AI Revenue dashboard into the first email of each enrolled person's Closed Lost V2 sequence in Nooks, replacing the step's template copy, and their 2nd and 3rd emails (the replies on days 3 and 6) as the sequence reaches them, so the rep only has to open the task and send. Never sends and never overwrites an email the rep edited. Runs at the end of /enroll-from-dashboard and of /cl-drafts-for-dashboard, or on its own. Use when the rep says "put my drafts in Nooks", "/drafts-to-nooks", or a task asks for it.
 ---
 
 # /drafts-to-nooks
@@ -35,38 +35,50 @@ Use the same `DASH`, `AUTH` and `REP_EMAIL` as the skill that called this one: t
 curl -sS "$DASH/api/drafts/to-fill?rep_email=$REP_EMAIL" "${AUTH[@]}"
 ```
 
-The response is `{ "rep_email", "first_email_step_id", "ever_filled", "drafts": [ { "prospect_id", "domain", "account", "person_name", "email", "hubspot_contact_id", "subject", "body_html" } ] }`. If `drafts` is empty, say so and stop. A 401/403/503 means stop and report it.
+The response is `{ "rep_email", "first_email_step_id", "steps": { "t1", "t2", "t3" }, "ever_filled", "drafts": [ { "prospect_id", "domain", "account", "person_name", "email", "hubspot_contact_id", "items": [ { "step": "t1" | "t2" | "t3", "step_id", "subject" (t1 only), "body_html", "first_line" } ] } ] }`. Each item is one email still to go in:
+- **`t1`:** the 1st email (step 1, a new email with a subject);
+- **`t2` and `t3`:** the 2nd and 3rd emails (steps 3 and 5, replies in the same thread, **body only**).
 
-Then read the step's template once: `getSequenceStep` with `id` = `first_email_step_id` and `include=template`. Note `TEMPLATE_SUBJECT` = `template.subject`. Today it's "revisiting blocker"; always read it, never assume it. A task whose email still has that subject is untouched. A task with any other subject has been edited by the rep, or already filled.
+Nooks creates each step's task when the sequence reaches it, so the replies show up on later runs. If `drafts` is empty, say so and stop. A 401/403/503 means stop and report it.
 
-**If `ever_filled` is `false`,** this is the first fill ever: do **exactly one** person (section 1), report it, and stop. The rep checks that one in Nooks before the rest are done.
+Then read each step's template once: `getSequenceStep` with `include=template`, for `steps.t1`, `steps.t2` and `steps.t3`.
+- **`t1`:** note `TEMPLATE_SUBJECT` = its `template.subject`. Today it's "revisiting blocker"; always read it, never assume it.
+- **Replies (`t2`, `t3`):** note each template's `TEMPLATE_START`: the first 40 characters of its plain text after the greeting line ("Hi {{first_name}}," and the like), cut off at any `{{`. Greetings are the same in every email, so they prove nothing.
 
-## 1. For each draft
+A task whose email still matches its template is untouched. Anything else has been edited by the rep, or already filled.
+
+**If `ever_filled` is `false`,** this is the first fill ever: do **exactly one** `t1` item (section 1), report it, and stop. The rep checks that one in Nooks before the rest are done.
+
+## 1. For each person, each item
 
 1. **Find the person in Nooks.** Use `listProspects` with `filter_primaryEmail` = `email`. If there's no email or no match, look by name at the account (`listAccounts` `filter_domain`, then that account's prospects). If they still can't be found, skip with "not found in Nooks".
-2. **Find their first-email task.** Use `listTasks` with:
+2. **Find the item's task.** Use `listTasks` with:
    - `filter_prospect_id` = the person;
-   - `filter_sequenceStep_id` = `first_email_step_id`;
+   - `filter_sequenceStep_id` = the item's `step_id`;
    - `filter_owner_id` = the rep's `userId`;
    - `filter_completed=false`, `filter_status=pending,ready`.
 
-   If there's none, the task may not exist yet (Nooks creates it shortly after enrollment), or it was already sent or skipped. Leave it for the next run, and count it as "no open first-email task".
-3. **Read the task's email** with `getTaskEmail`. Then:
-   - **Subject equals the draft's `subject`:** it's already filled. Record it (step 6) and move on.
-   - **Subject equals `TEMPLATE_SUBJECT`, or there's no draft yet:** it's untouched. Fill it (step 4).
-   - **Any other subject:** the rep edited it in Nooks. **Leave it alone,** and count it as "edited in Nooks".
-4. **Fill it.** Call `updateTask` with `data.emailDraft = { subject, bodyHtml }`, building `bodyHtml` per step 5.
+   If there's none, the sequence hasn't reached that step yet (common for `t2` and `t3`), or it was sent or skipped. Leave it for a later run, and count it as "no open task yet".
+3. **Read the task's email** with `getTaskEmail`. Strip its `bodyHtml` to plain text for the checks below.
+   - **Already filled:** for `t1`, the subject equals the item's `subject`; for a reply, the body contains the item's `first_line`. Record it (step 6) and move on.
+   - **Untouched:** for `t1`, the subject equals `TEMPLATE_SUBJECT` or there's no draft yet; for a reply, the body after its greeting line starts with that step's `TEMPLATE_START`, or there's no draft yet. Fill it (step 4).
+   - **Anything else:** the rep edited it in Nooks. **Leave it alone,** and count it as "edited in Nooks".
+4. **Fill it.** Call `updateTask` with `data.emailDraft`. Build `bodyHtml` per step 5.
+   - For `t1`: `{ subject, bodyHtml }`.
+   - For a reply: `{ bodyHtml }` only. Replies keep the thread's subject.
+
+   Then:
    - **200:** go to step 6.
    - **409 (a draft is still being prepared):** leave it for the next run.
-   - **422 saying the task uses an AI email variant.** This only happens on a task created before the AI prompt was removed. Switch it to a plain email:
+   - **422 saying the task uses an AI email variant.** This only happens on a `t1` task created before the AI prompt was removed. Switch it to a plain email:
      1. `updateTask` `data.action = "basic_task"`;
      2. then `updateTask` `data.action = "manual_email"`.
 
      Both keep the task ID and its place in the sequence. Then retry the draft.
 
      **If switching back to `manual_email` fails, stop the whole run immediately.** Report the task ID and the error, because that person's first email is now a basic task, and the rep must fix it in Nooks.
-5. **Keep the signature.** If the current draft's `bodyHtml` (from step 3) has a signature, keep it: the part starting at `<div>--</div>`, or the first `<table` after the greeting. Use `bodyHtml` = the dashboard's `body_html` + `<div><br></div>` + that signature part. With no signature, use `body_html` alone. Never add a P.S. or change the words.
-6. **Check, then record.** Read `getTaskEmail` again. The subject must equal the draft's `subject`, and the body must contain the draft's first line. Only then does it count. Collect `{ prospect_id, person_name, task_id }`.
+5. **Keep the signature.** If the current draft's `bodyHtml` (from step 3) has a signature, keep it: the part starting at `<div>--</div>`, or the first `<table` after the greeting. Use `bodyHtml` = the item's `body_html` + `<div><br></div>` + that signature part. With no signature, use `body_html` alone. Never add a P.S. or change the words.
+6. **Check, then record.** Read `getTaskEmail` again. For `t1`, the subject must equal the item's `subject`; for every item, the body must contain its `first_line`. Only then does it count. Collect `{ prospect_id, person_name, step, task_id }`.
 
 Work through people one at a time: each step depends on the one before.
 
@@ -74,10 +86,10 @@ Work through people one at a time: each step depends on the one before.
 
 ```bash
 curl -sS -X POST "$DASH/api/drafts/filled" "${AUTH[@]}" -H "Content-Type: application/json" \
-  -d '{"rep_email":"<REP_EMAIL>","filled":[{"prospect_id":123,"person_name":"<name>","task_id":"<task id>"}]}'
+  -d '{"rep_email":"<REP_EMAIL>","filled":[{"prospect_id":123,"person_name":"<name>","step":"t1","task_id":"<task id>"}]}'
 ```
 
-Write the payload with `python3 -I`. The card then shows "In Nooks ✓" on those drafts.
+Write the payload with `python3 -I`. The card then shows "In Nooks ✓" on each email that's in.
 
 ## Summary
 
@@ -85,7 +97,7 @@ Counts only:
 - filled;
 - already there;
 - edited in Nooks (left alone);
-- no open first-email task yet;
+- no open task yet, by step;
 - not found in Nooks;
 - generation still pending;
 - failed, with the reason.
