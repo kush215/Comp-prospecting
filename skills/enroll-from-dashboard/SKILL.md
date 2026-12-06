@@ -27,7 +27,7 @@ This skill sends real outreach: enrolling starts the sequence (step 1 is usually
    ```bash
    curl -sS -X POST "$DASH/api/enrollments/claim" "${AUTH[@]}" -H "Content-Type: application/json" -d "{\"rep_email\":\"$REP_EMAIL\"}"
    ```
-   With a personal key the dashboard already knows whose queue it is: it answers 403 if `rep_email` isn't that key's rep (stop and report it), and the response's `rep_email` must equal `REP_EMAIL` (stop if not). Each request has `id`, `sequence {id, name}`, `account {name, domain, hubspot_company_id, source}`, and `people [{person_id, first_name, last_name, title, linkedin_url, email, hubspot_contact_id}]`. If `requests` is empty, say so and stop.
+   With a personal key the dashboard already knows whose queue it is: it answers 403 if `rep_email` isn't that key's rep (stop and report it), and the response's `rep_email` must equal `REP_EMAIL` (stop if not). Each request has `id`, `sequence {id, name}`, `account {name, domain, hubspot_company_id, source}`, and `people [{person_id, first_name, last_name, title, linkedin_url, email, email_source, hubspot_contact_id}]`. `email_source: "rep"` means the rep typed that email in on the card (see the rule below step c2). If `requests` is empty, say so and stop.
 
 ## 1. For each request
 
@@ -48,6 +48,13 @@ This skill sends real outreach: enrolling starts the sequence (step 1 is usually
   - `"not_validated"`, no verdict after polling, or no email at all → don't enroll: outcome `skipped`, reason `email couldn't be validated (<the email, or "no email">)`. The rep can add a better email and queue them again.
   - If `apollo_webhook_result_show` isn't available, don't run the check (it would spend a credit for nothing): skip those people with reason `email couldn't be validated (validator unavailable)` and say so in the summary.
 - Count validation credits separately from reveal credits in the report.
+
+**Emails the rep entered (`email_source: "rep"`).** The rep found and checked this email themselves, for example in Nooks when Apollo's email was at another company.
+- **Use it exactly as given,** in every step.
+- **Step c:** still reveal the person if they're missing a last name or LinkedIn URL, but **never replace or drop their email.** The "different employer" skip doesn't apply to it.
+- **Step c2:** don't validate it. The rep's check stands, so no credit is spent. Count it as validated "by the rep".
+- **Step d:** create them in HubSpot with this email.
+- **Result:** send back the same email.
 
 Only people who passed c and c2 go on to step d.
 
