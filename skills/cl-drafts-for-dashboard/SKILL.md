@@ -23,7 +23,7 @@ fi
 curl -sS "$DASH/api/drafts/pending?rep_email=$REP_EMAIL" "${AUTH[@]}"
 ```
 
-The response has `rep_name` and `accounts[]`, each with `prospect_id`, `name`, `domain`, `hubspot_company_id`, `deal {name, id, amount, lost_reason, opened_on, lost_on}`, `people[]` still needing a draft (`name`, `title`, `email` or null, `source`, `hubspot_contact_id`, `note`), `followups_needed[]` (people whose 1st email exists but who are missing follow-ups, with that `subject`, `body` and the follow-ups they already `have`), and `already_drafted[]` (everything already written at that account: subject, body and follow-ups). The response also has `proof_points[]` (each with `customer`, `results[]` and `fits[]`) and `offers[]`: the **only** customer results and offers you may cite. If `accounts` is empty, say so and stop. A 401/403/503 means stop and report the message. Never print, ask for, or invent a token.
+The response has `rep_name` and `accounts[]`, each with `prospect_id`, `name`, `domain`, `hubspot_company_id`, `deal {name, id, amount, lost_reason, opened_on, lost_on}`, `people[]` still needing a draft (`name`, `title`, `email` or null, `source`, `hubspot_contact_id`, `note`), `rewrite_needed[]` (people not yet sequenced whose emails were written under older rules: write them a fresh set of five), `followups_needed[]` (people whose 1st email exists but who are missing follow-ups, with that `subject`, `body` and the follow-ups they already `have`), and `already_drafted[]` (everything already written at that account: subject, body and follow-ups). The response also has `proof_points[]` (each with `customer`, `results[]` and `fits[]`) and `offers[]`: the **only** customer results and offers you may cite. If `accounts` is empty, say so and stop. A 401/403/503 means stop and report the message. Never print, ask for, or invent a token.
 
 Today's date is the date in America/New_York. Sign every draft with the rep's first name (from `rep_name`).
 
@@ -101,7 +101,19 @@ Hi <First name>,
 <Rep first name>
 ```
 
-- **The opener carries the email.** Name the month, who spoke (us, or a colleague by first name), and the specific need or blocker: "getting to SOC 2 or ISO fast so deals don't stall", "a European client asked for ISO 27001", "the timing wasn't right", "Drata wouldn't let you out of the contract".
+- **The opener carries the email, and it must name a specific pain point or piece of context from the actual conversation.** This is a hard rule for every 1st email, and for the 4th, which reworks it. Name:
+  - the month;
+  - who spoke: us, or a colleague by first name;
+  - **what they were looking for, and why it didn't move forward**, in their terms.
+
+  Take it from the research (HubSpot notes, Ergo call summaries, emails). These are the bar:
+  - "You spoke with my colleague <name> in June about SOC 2 Type II and GDPR, and Drata wouldn't let you out of the contract."
+  - "Our team spoke with <name> in June, when <Company> was looking at AI Act readiness and GDPR, with customers regularly asking for DPAs."
+  - "We last spoke in August, when <Company> was moving into B2B with digital and longevity clinics and their technical teams wanted HIPAA covered before signing, with you and <colleague> still reviewing scope and timing."
+
+  "We spoke about SOC 2 in June" alone is **not** enough. When the research turns up no specific detail at all, still write the draft, but add the note "No specific pain point found in HubSpot, Ergo or Gmail: add one before sending" so the rep sees it.
+
+  **Colleagues at one company share the same history,** so give each a different true detail from it. For example, one email names the blocker, another names what their customers were asking for, another names who was reviewing it. Never use the same opener for two of them.
   - If they weren't the main contact, say who was: "We last spoke with <Company> in August, when <colleague> and my colleague covered…", or "You spoke with my colleague <name> in June…".
   - Say "of last year" when it was last year.
 - **Middle:** what changed, mapped to *their* blocker, never a feature dump. Angles, varied across people at the same company:
@@ -210,6 +222,7 @@ curl -sS -X POST "$DASH/api/drafts" "${AUTH[@]}" -H "Content-Type: application/j
 
 The payload is `{ "rep_email": "<REP_EMAIL>", "drafts": [ { "prospect_id", "person_name" (exactly as given), "status": "ready" | "flagged", "subject", "body", "followups": [ { "step": "t2", "body" }, { "step": "t3", "body" }, { "step": "t4", "subject", "body" }, { "step": "t5", "body" } ], "flag", "notes": [...] } ] }`.
 - **Ready drafts** carry all five emails. Flagged ones carry no emails.
+- **People in `rewrite_needed`** have a set written under older rules, and they aren't sequenced yet. Write them a **fresh set of all five** under the current rules, with a new subject and an opener built on a specific pain point. Their `old_subject` and `old_body` are for reference only: don't reuse their wording. Post it like any new draft.
 - **People in `followups_needed`** already have a 1st email, and maybe some follow-ups (listed in `have`). Send back their `subject`, `body` and every follow-up in `have` **unchanged**, so the dashboard keeps them and their Nooks fills. Add the missing ones, written to fit with what they already have. Make those differ from their colleagues' emails, as above. Write the file with `python3 -I` so quoting and newlines survive. Check the response: `saved` should equal the number you sent, and anything in `rejected` gets reported in your summary.
 
 ## 6. Drafts into Nooks
