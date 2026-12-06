@@ -23,7 +23,7 @@ fi
 curl -sS "$DASH/api/drafts/pending?rep_email=$REP_EMAIL" "${AUTH[@]}"
 ```
 
-The response has `rep_name` and `accounts[]`, each with `prospect_id`, `name`, `domain`, `hubspot_company_id`, `deal {name, id, amount, lost_reason, opened_on, lost_on}`, `people[]` still needing a draft (`name`, `title`, `email` or null, `source`, `hubspot_contact_id`, `note`), `followups_needed[]` (people whose 1st email exists but who are missing follow-ups, with that `subject`, `body` and the follow-ups they already `have`), and `already_drafted[]` (everything already written at that account: subject, body and follow-ups). The response also has `proof_points[]` and `offers[]`: the **only** customer results and offers you may cite. If `accounts` is empty, say so and stop. A 401/403/503 means stop and report the message. Never print, ask for, or invent a token.
+The response has `rep_name` and `accounts[]`, each with `prospect_id`, `name`, `domain`, `hubspot_company_id`, `deal {name, id, amount, lost_reason, opened_on, lost_on}`, `people[]` still needing a draft (`name`, `title`, `email` or null, `source`, `hubspot_contact_id`, `note`), `followups_needed[]` (people whose 1st email exists but who are missing follow-ups, with that `subject`, `body` and the follow-ups they already `have`), and `already_drafted[]` (everything already written at that account: subject, body and follow-ups). The response also has `proof_points[]` (each with `customer`, `results[]` and `fits[]`) and `offers[]`: the **only** customer results and offers you may cite. If `accounts` is empty, say so and stop. A 401/403/503 means stop and report the message. Never print, ask for, or invent a token.
 
 Today's date is the date in America/New_York. Sign every draft with the rep's first name (from `rep_name`).
 
@@ -134,12 +134,12 @@ Two to four lines. Pick one shape per person, and use a different shape for coll
 
 ### The 3rd email (reply, day 6)
 
-Lead with **one customer result from the dashboard's `proof_points`**: the one whose `fits` best match this person (framework, industry, competitor, speed). Then ask one question. Shapes, varied across colleagues:
+Lead with **one customer result from the dashboard's `proof_points`**: the customer whose `fits` best match this person (framework, industry, competitor, speed), and **one** of its `results`. Customers whose `fits` say "name only" may only be named ("we work with <customer>"), never given a result. Then ask one question. Shapes, varied across colleagues:
 - **Result, then where they landed:** "<Customer> <their result from proof_points>. Curious where you ultimately landed after our last conversation: another vendor, manual process, or just pushed the project?"
 - **Thought of them, then result, then their timing:** "Thought of <Company> since your Drata contract was set to wrap up around year-end. <Customer> <their result from proof_points>. With the renewal coming up, would a quick look at how Comp AI runs SOC 2 and GDPR on one set of controls help?"
 - **Peer result, then their use case:** "<Customer>, another <their industry>, <their result from proof_points>. If SOC 2 is coming back around for your <their customers> at <Company>, worth a quick chat to see how fast we could get you there?" Use their own words for who their customers are.
 
-**Only cite customers, numbers and offers that appear in `proof_points` and `offers`, word for word in substance.** Never invent a customer, a number or a timeline. If nothing fits, use the "where did you land" question without a result.
+**Only cite customers, numbers and offers that appear in `proof_points` and `offers`, word for word in substance.** Use one `results` statement at a time, and never mix numbers from two statements. Never invent a customer, a number or a timeline. If nothing fits, use the "where did you land" question without a result.
 
 ### The 4th email (new thread, day 10)
 
@@ -181,6 +181,7 @@ Two to four lines. Close the loop without pressure:
 
 ### Other rules (all emails)
 
+- **Integrations:** always "800+ integrations", never another number.
 - **SOC 2-only line:** "Our auditors being AICPA certified / changes on the audit side" is for SOC 2. Never use it for ISO-only or HIPAA-led contacts.
 - **Same-day outreach to a colleague** (found in Gmail): add a line like "I sent <colleague> a note today too." Check the address used was right.
 - **No P.S.** unless the task prompt gives a current promotion.
