@@ -18,6 +18,7 @@ Sales Navigator page → YC + fit check (one slow, read-only research agent) →
 | `/roe-for-dashboard` | ✅ v0.1 — unattended ROE checks (HubSpot + Nooks, read-only) and closed-lost deals for the dashboard while it has no HubSpot token |
 | `/funding-to-dashboard` | ✅ v0.1 — unattended morning scan of Fundup + FinSMEs that sends qualified companies to the Comp AI Revenue dashboard (no HubSpot/Nooks writes). Scheduling: `skills/funding-to-dashboard/references/scheduling.md` |
 | `/hiring-to-dashboard` | ✅ v0.2: an unattended daily search for companies hiring security or compliance roles. It draws on Apollo's free job-title filter, job-board searches (including Ashby), the monthly Hacker News "Who is hiring" thread, and staffing-firm postings that name the client. Companies under 500 employees go to the dashboard's Hiring play, which confirms each role on the live job board. Staffing firms and competitors are never sent. |
+| `/drafts-to-nooks` | ✅ v0.1: puts the rep's closed-lost drafts from the dashboard into each enrolled person's first Closed Lost V2 email in Nooks, so the rep only has to send. Runs after enrollment and after each drafts run. Never sends. |
 
 ## What each rep needs
 - Claude Code (desktop app or CLI) with these connectors signed in **as themselves**: HubSpot, Nooks, Apollo, Slack, and Claude in Chrome.

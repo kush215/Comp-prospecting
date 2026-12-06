@@ -115,6 +115,10 @@ curl -sS -X POST "$DASH/api/drafts" "${AUTH[@]}" -H "Content-Type: application/j
 
 The payload is `{ "rep_email": "<REP_EMAIL>", "drafts": [ { "prospect_id", "person_name" (exactly as given), "status": "ready" | "flagged", "subject", "body", "flag", "notes": [...] } ] }`. Write the file with `python3 -I` so quoting and newlines survive. Check the response: `saved` should equal the number you sent, and anything in `rejected` gets reported in your summary.
 
+## 6. Drafts into Nooks
+
+After posting, run `../drafts-to-nooks/SKILL.md` with the same `DASH`, `AUTH` and `REP_EMAIL`. It fills drafts for people who are already enrolled in Closed Lost V2, including ones whose first-email task didn't exist yet when they were enrolled. It never sends.
+
 ## Speed
 
 - Never wait on one account to start the next. Run the Ergo questions for up to 4 accounts at once and draft each account as soon as its research is in.

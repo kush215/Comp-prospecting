@@ -84,6 +84,8 @@ Include revealed details on any person: `"last_name"`, `"linkedin_url"`, `"email
 
 ## 2. After enrolling
 
+**Closed-lost drafts into Nooks.** If anyone was enrolled into Closed Lost V2 in this run, run `../drafts-to-nooks/SKILL.md` now, with the same `DASH`, `AUTH` and `REP_EMAIL`. It puts the dashboard's draft into each person's first email, and never sends. Nooks can take a minute to create the first-email task. Anyone whose task isn't there yet is picked up by the drafts task's next run, so don't wait for it.
+
 Don't wait around to check the LinkedIn connection requests: the rep sees the result on the dashboard, and Nooks sends step 1 within a minute or so. If this is an interactive session and the rep asks, check then with `listTasks` (`filter_sequence_id`, `filter_action=linkedin_connection_request`, `filter_updatedAt_gte=<enroll time>`).
 
 ## Speed
