@@ -162,10 +162,12 @@ A fresh start for someone who hasn't replied: **rework the 1st email's hook for 
   - drop expired promotions;
   - "congrats on the round" becomes "congrats again", or is dropped if it's months old;
   - "I sent <colleague> a note today" becomes "I've also been in touch with <colleague>".
-- **Subject:** a fresh lowercase subject that fits the body, never an internal note like "convo with <name>" or a subject that no longer matches. For example:
-  - `bank security reviews and soc 2 at <company>`
-  - `vanta upkeep as <company>'s enterprise deals grow`
-  - `revisiting soc 2 for <company>`
+- **Subject: a variation of this person's 1st email subject,** in the same lowercase style, never the identical subject. Change the wording and keep the meaning:
+  - `soc 2 convo - may` becomes `soc 2 convo in may` or `compliance convo in may`
+  - `compliance convo with tim` becomes `previous convo with tim`
+  - `iso 27001 convo` becomes `iso 27001 convo - <month>`, or `previous iso 27001 convo`
+
+  Keep the month or name from the 1st subject when it had one. Colleagues at the same company still get different subjects.
 
 ### The 5th email (last one, reply, day 15)
 
