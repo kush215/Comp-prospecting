@@ -23,7 +23,7 @@ fi
 curl -sS "$DASH/api/drafts/pending?rep_email=$REP_EMAIL" "${AUTH[@]}"
 ```
 
-The response has `rep_name` and `accounts[]`, each with `prospect_id`, `name`, `domain`, `hubspot_company_id`, `deal {name, id, amount, lost_reason, opened_on, lost_on}`, `people[]` still needing a draft (`name`, `title`, `email` or null, `source`, `hubspot_contact_id`, `note`), `followups_needed[]` (people whose 1st email exists but whose 2nd and 3rd don't, with that `subject` and `body`), and `already_drafted[]` (everything already written at that account: subject, body and follow-ups). The response also has `proof_points[]` and `offers[]`: the **only** customer results and offers you may cite. If `accounts` is empty, say so and stop. A 401/403/503 means stop and report the message. Never print, ask for, or invent a token.
+The response has `rep_name` and `accounts[]`, each with `prospect_id`, `name`, `domain`, `hubspot_company_id`, `deal {name, id, amount, lost_reason, opened_on, lost_on}`, `people[]` still needing a draft (`name`, `title`, `email` or null, `source`, `hubspot_contact_id`, `note`), `followups_needed[]` (people whose 1st email exists but who are missing follow-ups, with that `subject`, `body` and the follow-ups they already `have`), and `already_drafted[]` (everything already written at that account: subject, body and follow-ups). The response also has `proof_points[]` and `offers[]`: the **only** customer results and offers you may cite. If `accounts` is empty, say so and stop. A 401/403/503 means stop and report the message. Never print, ask for, or invent a token.
 
 Today's date is the date in America/New_York. Sign every draft with the rep's first name (from `rep_name`).
 
@@ -62,21 +62,23 @@ An email unsubscribe (HubSpot `hs_email_optout`, or an unsubscribe found in Ergo
 
 ## 3. The emails
 
-Write **three emails per person**, in Closed Lost V2's order:
+Write **five emails per person**, in Closed Lost V2's order:
 
 | Email | Sequence step | What it is |
 |---|---|---|
 | **1st** (`subject` + `body`) | Step 1, day 1 | A new email that starts the thread |
 | **2nd** (`followups` `t2`) | Step 3, day 3 | A reply in the same thread: no subject, body only |
 | **3rd** (`followups` `t3`) | Step 5, day 6 | A reply in the same thread: no subject, body only |
+| **4th** (`followups` `t4`, with `subject`) | Step 7, day 10 | **A new thread** with its own subject |
+| **5th** (`followups` `t5`) | Step 9, day 15 | The last one: a reply in the 4th email's thread, body only |
 
 Every email is short and plain, sounds like a person, and is signed with the rep's first name only.
 
 ### No two people at the same company get the same email
 
-Treat this as a hard rule, for every email: 1st, 2nd and 3rd. Before writing for anyone, read `already_drafted` for the account and everything you're writing in this run. For each email, the people at one company must differ in **angle, template and wording**, not just the name. For example, one person gets the "quick bump" 2nd email and a colleague gets the "a lot has changed on our side" one. They also get different proof points and different questions. Nothing should read as copy-pasted across the company.
+Treat this as a hard rule, for every email, 1st to 5th. Before writing for anyone, read `already_drafted` for the account and everything you're writing in this run. For each email, the people at one company must differ in **angle, template and wording**, not just the name. For example, one person gets the "quick bump" 2nd email and a colleague gets the "a lot has changed on our side" one. They also get different proof points and different questions. Nothing should read as copy-pasted across the company.
 
-### Subject lines (1st email only)
+### Subject lines (1st and 4th emails)
 
 - **Always all lowercase,** framework names included ("soc 2", "iso 27001", "hipaa"). The dashboard lowercases subjects anyway.
 - **Short, and about the conversation, not about us.** Pick one of these shapes, varying it across people at the same company:
@@ -139,6 +141,42 @@ Lead with **one customer result from the dashboard's `proof_points`**: the one w
 
 **Only cite customers, numbers and offers that appear in `proof_points` and `offers`, word for word in substance.** Never invent a customer, a number or a timeline. If nothing fits, use the "where did you land" question without a result.
 
+### The 4th email (new thread, day 10)
+
+A fresh start for someone who hasn't replied: **rework the 1st email's hook for a new thread**, so it reads like a new note and not a forward.
+- **Keep what made the 1st email specific:**
+  - who spoke, when, and the exact blocker or need in their words;
+  - details like the competitor they're on, or the hiring post, raise or launch you referenced.
+
+  Reword everything else.
+- **Never repeat the 2nd email's angle or the 3rd email's customer result** for this person. If you use a result, take a different one from `proof_points`.
+- **Shape**, three to five short paragraphs:
+  1. **The hook,** often as a question about their situation: "How are security reviews going now that bigger customers are asking for the SOC 2 report?"
+  2. **"I ask because…"** with one line on why that usually hurts, in their terms: engineers chasing evidence, questionnaires bouncing between teams, a deal waiting on a report.
+  3. **One line on what Comp AI does about it.**
+  4. **A short CTA:** "Would you be open to a quick benchmark against <their current tool>?", "Would a quick chat be worthwhile?", or "Could we get 15 minutes next week?" Offer to map where they stand or refresh the quote when it fits.
+- **When you've written to colleagues at the company,** open with the role angle: "I've also been in touch with <colleague>, but I figured you'd see the engineering side first." Vary the role per person (engineering, sales, ops, product, GRC). With four or more people at one company, say so in the notes, and suggest spacing out the sends.
+- **Fix anything stale before writing:**
+  - "this week" or "today" from an earlier email becomes "next week", or is dropped;
+  - avoid US holidays when offering days;
+  - drop expired promotions;
+  - "congrats on the round" becomes "congrats again", or is dropped if it's months old;
+  - "I sent <colleague> a note today" becomes "I've also been in touch with <colleague>".
+- **Subject:** a fresh lowercase subject that fits the body, never an internal note like "convo with <name>" or a subject that no longer matches. For example:
+  - `bank security reviews and soc 2 at <company>`
+  - `vanta upkeep as <company>'s enterprise deals grow`
+  - `revisiting soc 2 for <company>`
+
+### The 5th email (last one, reply, day 15)
+
+Two to four lines. Close the loop without pressure:
+- **Open with an acknowledgement:**
+  - "Last one from me." or
+  - "Know I've been in your inbox a few times now."
+- **The one thing that matters most to them,** in a line: their blocker, deadline or project, e.g. "With the <launch> underway, guessing <their open question> is the one that matters most."
+- **An easy way back in:** "If it comes back around, just reply here and I'll pick it back up." or "No pressure, just wanted you to have it on your radar. If it's ever relevant, happy to send more info."
+- **No new pitch, no customer result and no meeting ask.**
+
 ### Other rules (all emails)
 
 - **SOC 2-only line:** "Our auditors being AICPA certified / changes on the audit side" is for SOC 2. Never use it for ISO-only or HIPAA-led contacts.
@@ -167,9 +205,9 @@ One POST per account, once its drafts are written:
 curl -sS -X POST "$DASH/api/drafts" "${AUTH[@]}" -H "Content-Type: application/json" -d @/tmp/drafts-<prospect_id>.json
 ```
 
-The payload is `{ "rep_email": "<REP_EMAIL>", "drafts": [ { "prospect_id", "person_name" (exactly as given), "status": "ready" | "flagged", "subject", "body", "followups": [ { "step": "t2", "body" }, { "step": "t3", "body" } ], "flag", "notes": [...] } ] }`.
-- **Ready drafts** carry all three emails. Flagged ones carry no emails.
-- **People in `followups_needed`** already have a 1st email. Send their `subject` and `body` back **unchanged**, so the dashboard keeps it, plus their two `followups`. Make those differ from their colleagues' emails, as above. Write the file with `python3 -I` so quoting and newlines survive. Check the response: `saved` should equal the number you sent, and anything in `rejected` gets reported in your summary.
+The payload is `{ "rep_email": "<REP_EMAIL>", "drafts": [ { "prospect_id", "person_name" (exactly as given), "status": "ready" | "flagged", "subject", "body", "followups": [ { "step": "t2", "body" }, { "step": "t3", "body" }, { "step": "t4", "subject", "body" }, { "step": "t5", "body" } ], "flag", "notes": [...] } ] }`.
+- **Ready drafts** carry all five emails. Flagged ones carry no emails.
+- **People in `followups_needed`** already have a 1st email, and maybe some follow-ups (listed in `have`). Send back their `subject`, `body` and every follow-up in `have` **unchanged**, so the dashboard keeps them and their Nooks fills. Add the missing ones, written to fit with what they already have. Make those differ from their colleagues' emails, as above. Write the file with `python3 -I` so quoting and newlines survive. Check the response: `saved` should equal the number you sent, and anything in `rejected` gets reported in your summary.
 
 ## 6. Drafts into Nooks
 
