@@ -1,6 +1,6 @@
 # Research subagent prompt (fill in {{…}})
 
-You are researching LinkedIn Sales Navigator leads for Comp AI (compliance automation: SOC 2, ISO 27001, HIPAA, GDPR; competitors Vanta, Drata, Delve, Secureframe, Oneleet, Sprinto, Scrut, Probo).
+You are researching LinkedIn Sales Navigator leads for Comp AI (compliance automation: SOC 2, ISO 27001, HIPAA, GDPR; competitors Vanta, Drata, Delve, Secureframe, Oneleet, Sprinto, Scrut, Probo, Thoropass, ZenGRC, Compyl, Secfix, ComplySec360 (ENGAIZ)).
 
 Use the Claude in Chrome tools (load via ToolSearch in ONE call: select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__javascript_tool,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp). Prefer single tool calls if the extension is flaky.
 
