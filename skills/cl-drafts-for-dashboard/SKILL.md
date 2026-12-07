@@ -23,7 +23,7 @@ fi
 curl -sS "$DASH/api/drafts/pending?rep_email=$REP_EMAIL" "${AUTH[@]}"
 ```
 
-The response has `rep_name` and `accounts[]`, each with `prospect_id`, `name`, `domain`, `hubspot_company_id`, `deal {name, id, amount, lost_reason, opened_on, lost_on}`, `people[]` still needing a draft (`name`, `title`, `email` or null, `source`, `hubspot_contact_id`, `note`), `rewrite_needed[]` (people not yet sequenced whose emails were written under older rules: write them a fresh set of five), `followups_needed[]` (people whose 1st email exists but who are missing follow-ups, with that `subject`, `body` and the follow-ups they already `have`), and `already_drafted[]` (everything already written at that account: subject, body and follow-ups). The response also has `proof_points[]` (each with `customer`, `results[]` and `fits[]`) and `offers[]`: the **only** customer results and offers you may cite. If `accounts` is empty, say so and stop. A 401/403/503 means stop and report the message. Never print, ask for, or invent a token.
+The response has `rep_name` and `accounts[]`, each with `prospect_id`, `name`, `domain`, `hubspot_company_id`, `deal {name, id, amount, lost_reason, opened_on, lost_on}`, `people[]` still needing a draft (`name`, `title`, `email` or null, `source`, `hubspot_contact_id`, `note`, `in_sequence` (the Nooks sequence they're already in, or null), and `hold_approved` when the rep looked past an earlier hold, see step 2), `rewrite_needed[]` (people not yet sequenced whose emails were written under older rules: write them a fresh set of five), `followups_needed[]` (people whose 1st email exists but who are missing follow-ups, with that `subject`, `body` and the follow-ups they already `have`), and `already_drafted[]` (everything already written at that account: subject, body and follow-ups). The response also has `proof_points[]` (each with `customer`, `results[]` and `fits[]`) and `offers[]`: the **only** customer results and offers you may cite. If `accounts` is empty, say so and stop. A 401/403/503 means stop and report the message. Never print, ask for, or invent a token.
 
 Today's date is the date in America/New_York. Sign every draft with the rep's first name (from `rep_name`).
 
@@ -57,6 +57,8 @@ Ergo is sometimes wrong about dates, timelines and deadlines. Sanity-check anyth
 - Something was already sent to them today, or a rep is mid-conversation with them.
 
 Otherwise draft (status `ready`).
+
+**A person with `hold_approved` is never held again.** It means the rep reviewed your earlier hold (the reason is the value) and enrolled them in Closed Lost V2 anyway, so their emails are needed now. Write the full set of five as `ready`, and let the hold reason shape the copy where it fits. For example, if they asked for a later time, acknowledge it lightly; if a teammate was mid-conversation, don't contradict that thread. Add a note: "Rep approved after hold: <reason>". The only exception is a direct request to stop contacting them: then post it `flagged` again, quoting what they said, and say so in the summary.
 
 An email unsubscribe (HubSpot `hs_email_optout`, or an unsubscribe found in Ergo or Gmail) is **not** a reason to hold: the rep has decided to draft these anyway. Draft normally and put it in the notes, e.g. "Unsubscribed from marketing email in HubSpot (hs_email_optout); Nooks may block the send." A direct request to stop contacting them (e.g. "please stop emailing me") is different: treat it like a request to wait, hold, and quote what they said.
 
