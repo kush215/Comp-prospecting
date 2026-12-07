@@ -84,7 +84,11 @@ Include revealed details on any person: `"last_name"`, `"linkedin_url"`, `"email
 
 ## 2. After enrolling
 
-**Closed-lost drafts into Nooks.** If anyone was enrolled into Closed Lost V2 in this run, run `../drafts-to-nooks/SKILL.md` now, with the same `DASH`, `AUTH` and `REP_EMAIL`. It puts the dashboard's draft into each person's first email, and never sends. Nooks can take a minute to create the first-email task. Anyone whose task isn't there yet is picked up by the drafts task's next run, so don't wait for it.
+**Closed-lost drafts into Nooks.** If anyone was enrolled into Closed Lost V2 in this run, run `../drafts-to-nooks/SKILL.md` now, with the same `DASH`, `AUTH` and `REP_EMAIL`. It puts the dashboard's draft into each person's first email, and never sends. **Wait for the first emails before filling.** For anyone with a LinkedIn URL, Closed Lost V2 starts with a LinkedIn connection request, and Nooks only creates the first-email task once that step is done, usually 2 to 6 minutes after enrolling. So:
+1. List the open Closed Lost V2 tasks for everyone you enrolled in this run, in one `listTasks` call per person (or one per account with `filter_account_id`), and note who has an open step-1 email task (`sequenceStep.id` `4d2f47be-8b34-4c7d-b144-04f10143e337`).
+2. If everyone has one, run `/drafts-to-nooks` now.
+3. If not, run `sleep 60` and check again, for **at most 10 checks** (about 10 minutes). Check the whole batch each time, never one call per person per minute when an account call will do.
+4. As soon as everyone has a first-email task, or after the 10th check, run `/drafts-to-nooks` once for everyone. Anyone whose task still isn't there is picked up by the drafts task's next run. Say in the summary how many first emails were waited for and how many were still missing.
 
 Don't wait around to check the LinkedIn connection requests: the rep sees the result on the dashboard, and Nooks sends step 1 within a minute or so. If this is an interactive session and the rep asks, check then with `listTasks` (`filter_sequence_id`, `filter_action=linkedin_connection_request`, `filter_updatedAt_gte=<enroll time>`).
 
