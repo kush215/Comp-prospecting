@@ -27,7 +27,7 @@ This skill sends real outreach: enrolling starts the sequence (step 1 is usually
    ```bash
    curl -sS -X POST "$DASH/api/enrollments/claim" "${AUTH[@]}" -H "Content-Type: application/json" -d "{\"rep_email\":\"$REP_EMAIL\"}"
    ```
-   With a personal key the dashboard already knows whose queue it is: it answers 403 if `rep_email` isn't that key's rep (stop and report it), and the response's `rep_email` must equal `REP_EMAIL` (stop if not). Each request has `id`, `sequence {id, name}`, `account {name, domain, hubspot_company_id, source}`, and `people [{person_id, first_name, last_name, title, linkedin_url, email, email_source, hubspot_contact_id}]`. `email_source: "rep"` means the rep typed that email in on the card (see the rule below step c2). If `requests` is empty, say so and stop.
+   With a personal key the dashboard already knows whose queue it is: it answers 403 if `rep_email` isn't that key's rep (stop and report it), and the response's `rep_email` must equal `REP_EMAIL` (stop if not). Each request has `id`, `sequence {id, name}`, `account {name, domain, hubspot_company_id, source}`, and `people [{person_id, first_name, last_name, title, linkedin_url, email, email_source, hubspot_contact_id}]`. `email_source: "rep"` means the rep typed that email in on the card (see the rule below step c2). For Closed Lost V2 requests each person also has `emails`: their ready drafts, `[{step, step_id, subject?, body_html}]` for steps t1 to t5, or null when none are ready (see step f). If `requests` is empty, say so and stop.
 
 ## 1. For each request
 
@@ -67,6 +67,13 @@ Only people who passed c and c2 go on to step d.
 
 **f. Enroll.** For each prospect that passed: `createSequenceState` with `prospect.id`, `sequence.id` = the request's sequence, `owner.id` = the rep's Nooks `userId`, `enrich: {emails: true, phoneNumbers: true}`. No `scheduledAt` (Nooks paces sending itself). Success → outcome `enrolled`; an error → `failed` with the message.
 
+**Attach the drafts at enrollment (Closed Lost V2).** When a person has `emails`, pass them as `emailOverrides` in the same `createSequenceState` call, keyed by each email's `step_id`, so every email appears in Nooks already written:
+- **t1 and t4** (new threads): `{ "subject": <subject>, "body": <body_html> }`.
+- **t2, t3 and t5** (replies in the thread): `{ "body": <body_html> }` only. Replies keep the thread's subject.
+- Use the text exactly as given. Add no signature (Nooks adds the rep's).
+- If Nooks rejects the overrides (a 422 naming a step, for example), enroll that person again **without** `emailOverrides`, note `"drafts not attached: <message>"` on their result, and let step 2 fill their emails as before.
+- **Check the first one.** For the first person enrolled with overrides in a run, read their step-1 task once it exists (`listTasks` with `filter_prospect_id`, `filter_sequenceStep_id=4d2f47be-8b34-4c7d-b144-04f10143e337`, `include=email`). Its subject and first line should match the t1 draft, not the "revisiting blocker" template. Say in the summary whether they matched. Their later emails are checked when those tasks open.
+
 **g. Report the request** (once per request):
 ```bash
 curl -sS -X POST "$DASH/api/enrollments/<id>/result" "${AUTH[@]}" -H "Content-Type: application/json" -d '<json>'
@@ -84,7 +91,7 @@ Include revealed details on any person: `"last_name"`, `"linkedin_url"`, `"email
 
 ## 2. After enrolling
 
-**Closed-lost drafts into Nooks.** If anyone was enrolled into Closed Lost V2 in this run, run `../drafts-to-nooks/SKILL.md` now, with the same `DASH`, `AUTH` and `REP_EMAIL`. It puts the dashboard's draft into each person's first email, and never sends. **Wait for the first emails before filling.** For anyone with a LinkedIn URL, Closed Lost V2 starts with a LinkedIn connection request, and Nooks only creates the first-email task once that step is done, usually 2 to 6 minutes after enrolling. So:
+**Closed-lost drafts into Nooks.** People enrolled with their drafts attached (step f) need no fill: when `/drafts-to-nooks` reaches them it finds their emails already written and only records them on the dashboard. The waiting below matters for anyone enrolled **without** drafts. If anyone was enrolled into Closed Lost V2 in this run, run `../drafts-to-nooks/SKILL.md` now, with the same `DASH`, `AUTH` and `REP_EMAIL`. It puts the dashboard's draft into each person's first email, and never sends. **Wait for the first emails before filling.** For anyone with a LinkedIn URL, Closed Lost V2 starts with a LinkedIn connection request, and Nooks only creates the first-email task once that step is done, usually 2 to 6 minutes after enrolling. So:
 1. List the open Closed Lost V2 tasks for everyone you enrolled in this run, in one `listTasks` call per person (or one per account with `filter_account_id`), and note who has an open step-1 email task (`sequenceStep.id` `4d2f47be-8b34-4c7d-b144-04f10143e337`).
 2. If everyone has one, run `/drafts-to-nooks` now.
 3. If not, run `sleep 60` and check again, for **at most 10 checks** (about 10 minutes). Check the whole batch each time, never one call per person per minute when an account call will do.
