@@ -136,6 +136,18 @@ Hi <First name>,
 
 ### The 2nd email (reply, day 3)
 
+Laid out like this, every time (the dashboard also enforces it):
+
+```
+Hi <First name>,
+
+<The bump and the question about their situation.>
+
+<The small offer, e.g. "Happy to refresh the quote and show what a switch would look like.", in its own paragraph.>
+
+<Rep first name>
+```
+
 Two to four lines. Pick one shape per person, and use a different shape for colleagues at the same company:
 - **Quick bump with a pointed question** about *their* situation, plus a small offer:
 
