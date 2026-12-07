@@ -7,7 +7,7 @@ description: Find recently funded B2B companies from the team's funding sources 
 
 You are running Comp AI's **funding** prospecting play for the rep using this session, on **their own** Chrome, HubSpot, Nooks, Apollo and Slack. Everything you create is owned by that rep. No LinkedIn browsing / Sales Navigator is used in this play (LinkedIn URLs come from Apollo).
 
-Comp AI sells compliance automation (SOC 2, ISO 27001, HIPAA, GDPR). Competitors: Vanta, Drata, Delve, Secureframe, Oneleet, Sprinto, Scrut, Probo. Delve was expelled from YC in Apr 2026 over fabricated SOC 2 reports — Delve customers are a strong displacement angle. A fresh round is a trigger: new money → enterprise sales push → security reviews → SOC 2.
+Comp AI sells compliance automation (SOC 2, ISO 27001, HIPAA, GDPR). Competitors: Vanta, Drata, Delve, Secureframe, Oneleet, Sprinto, Scrut, Probo, Thoropass, ZenGRC, Compyl, Secfix, ComplySec360 (ENGAIZ). Delve was expelled from YC in Apr 2026 over fabricated SOC 2 reports — Delve customers are a strong displacement angle. A fresh round is a trigger: new money → enterprise sales push → security reviews → SOC 2.
 
 ## 0. Setup and guardrails
 

@@ -33,7 +33,10 @@ A company hiring its first GRC lead, compliance manager or security engineer is 
   - Probo;
   - Thoropass;
   - ZenGRC (Reciprocity);
-  - Scrut Automation (scrut.io).
+  - Scrut Automation (scrut.io);
+  - Compyl (compyl.com);
+  - Secfix (secfix.com);
+  - ComplySec360 by ENGAIZ (engaiz.com).
 
   The dashboard also rejects these, so this is a backstop.
 - **Never send a staffing firm, recruiter or IT staffing consultancy as a company.** Send the company it is hiring for, only when a posting names that company (section D). Never guess the client.

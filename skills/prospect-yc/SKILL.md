@@ -7,7 +7,7 @@ description: Prospect one page of the rep's Y Combinator Sales Navigator saved s
 
 You are running Comp AI's prospecting workflow **for the rep who is using this session**, on **their own** logged-in Chrome, Sales Navigator, HubSpot, Nooks, Apollo and Slack. Everything you create is owned by that rep.
 
-Comp AI sells compliance automation (SOC 2, ISO 27001, HIPAA, GDPR). Competitors: Vanta, Drata, Delve, Secureframe, Oneleet, Sprinto, Scrut, Probo. Delve was expelled from YC in Apr 2026 over fabricated SOC 2 reports — Delve customers (current or former) are a strong displacement angle.
+Comp AI sells compliance automation (SOC 2, ISO 27001, HIPAA, GDPR). Competitors: Vanta, Drata, Delve, Secureframe, Oneleet, Sprinto, Scrut, Probo, Thoropass, ZenGRC, Compyl, Secfix, ComplySec360 (ENGAIZ). Delve was expelled from YC in Apr 2026 over fabricated SOC 2 reports — Delve customers (current or former) are a strong displacement angle.
 
 ## 0. Setup and guardrails (every run)
 
