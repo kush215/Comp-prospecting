@@ -161,7 +161,9 @@ Two to four lines. Pick one shape per person, and use a different shape for coll
 
   A lot has changed on our side since the last convo.
 
-  Comp AI is much more agent-driven across evidence, policies, and monitoring. Teams also like knowing they can be <the audit-ready guarantee, word for word from `offers`>.
+  Comp AI is much more agent-driven across evidence, policies, and monitoring.
+
+  Teams also like knowing they can be <the audit-ready guarantee, word for word from `offers`>.
 
   Worth taking a fresh look?
 
