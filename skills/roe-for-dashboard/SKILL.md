@@ -24,7 +24,7 @@ You check facts and report them. **The dashboard decides; you never assign anyth
    mkdir -p "$OUT"
    ```
    Never print the token. If a dashboard call returns 401 or 503, stop and report the message; don't retry with a different token.
-2. **State lives in the dashboard**, not on disk: `curl -sS "$DASH/api/roe/state" "${AUTH[@]}"` returns `{"closed_lost_backfilled", "closed_lost_cursor", "last_run"}`. If it shows `last_run: null` and an old `~/.comp-prospecting/roe-state.json` exists, PUT that file's values first (one-time move). Save state with `curl -sS -X PUT "$DASH/api/roe/state" "${AUTH[@]}" -H "Content-Type: application/json" -d '<json>'`.
+2. **State lives in the dashboard**, not on disk: `curl -sS "$DASH/api/roe/state" "${AUTH[@]}"` returns `{"closed_lost_backfilled", "closed_lost_cursor", "last_run", "last_full_channel_read"}`. A PUT replaces the whole state, so always send all four fields. If it shows `last_run: null` and an old `~/.comp-prospecting/roe-state.json` exists, PUT that file's values first (one-time move). Save state with `curl -sS -X PUT "$DASH/api/roe/state" "${AUTH[@]}" -H "Content-Type: application/json" -d '<json>'`.
 3. Hard rules:
    - **Read-only.** Use only search/read tools in HubSpot and list/get tools in Nooks. No create, update, enroll, or note tools.
    - **Fail closed.** If any lookup for a domain errors, times out, or returns something you can't interpret, report that domain under `errors`. **Never** report it as eligible. A wrong "eligible" sends a rep to an account someone else is working; a wrong "error" just delays it a day.
@@ -41,10 +41,11 @@ You check facts and report them. **The dashboard decides; you never assign anyth
 
 Let `OPENED_BEFORE` = 11:59:59pm Eastern on the date 90 days before today. For example, on Nov 21 that's the end of Aug 23, and on Nov 22 the end of Aug 24. Recompute it on every run; it moves forward one day each day. Run three passes in HubSpot deal search, each newest-lost first (sort by `hs_v2_date_entered_current_stage` descending), all with `hs_is_closed_lost = true` and `createdate` ≤ `OPENED_BEFORE`:
 
-- **A. New losses:** lost since `last_run` (or the last 3 days if null). Also read **all of #feed-sales-lost** (`C0CDV650VPU`), from its newest post back to its first, on every run. Read it this way:
-  - Call `slack_read_channel` **without `oldest` or `latest`**: it returns newest first. With `oldest` set and more than one page in range, Slack returns the *oldest* page first, which is how a run once saw only the channel's first few days.
-  - Pass each response's `next_cursor` back as `cursor` until it says no more messages are available. Never stop after one page while more are available.
-  - If the channel can't be read to the end (an error, or a limit), say so in the report, with the date range you did read.
+- **A. New losses:** lost since `last_run` (or the last 3 days if null). Also read **#feed-sales-lost** (`C0CDV650VPU`). How far back depends on the day:
+  - **Full read** on Mondays (Eastern), and on any day when `last_full_channel_read` is null or more than 7 days old (so a missed Monday is made up the next run): read the whole channel, newest post back to its first. This is the weekly safety net for deals the HubSpot passes missed. After it completes, set `last_full_channel_read` to now.
+  - **New posts only** on other days: read newest first and stop at the first page whose oldest post is more than one day before `last_run` (the day of overlap covers posts made while the last run was going). If `last_run` is null, do a full read. Leave `last_full_channel_read` unchanged.
+  - Either way, call `slack_read_channel` **without `oldest` or `latest`**: it returns newest first. With `oldest` set and more than one page in range, Slack returns the *oldest* page first, which is how a run once saw only the channel's first few days. Pass each response's `next_cursor` back as `cursor` until you reach the stopping point above or it says no more messages are available. Never stop early otherwise.
+  - If the channel can't be read as far as it should be (an error, or a limit), say so in the report, with the date range you did read, and don't update `last_full_channel_read`.
 
   Each post names a deal, its ARR, the AE, and sometimes a competitor ("Vanta came up"); "Pipeline cleanup" posts summarize bulk closes without naming every deal. HubSpot is the source of truth for which deals qualify. Use the channel to cross-check, and add its competitor note to `lost_reason` when HubSpot has none. For every lost deal the channel names, look it up in HubSpot (by name; check the AE and ARR match) and apply the same rule as the passes: it qualifies only if its `createdate` is on or before `OPENED_BEFORE`. For example, on Dec 7 that is the end of Sep 8, so a deal lost on Dec 7 qualifies that day only if it was opened on Sep 8 or earlier; one opened Sep 20 qualifies on Dec 19. Send channel deals that qualify but the passes missed (same payload as pass A). In the report, list the ones that don't qualify yet because they were opened less than 90 days ago, with the date each will (opened + 90 days), and the ones you couldn't find in HubSpot.
 - **B. Just turned 90:** `createdate` between the start of the day 97 days ago (Eastern) and `OPENED_BEFORE`, lost within the last 365 days. These are recent losses that were too new before and qualify now. The extra week covers weekends and any missed runs. Cap at 25.
@@ -61,7 +62,7 @@ curl -sS -X POST "$DASH/api/ingest/closed-lost" "${AUTH[@]}" -H "Content-Type: a
     "deal_name": "Shortstay", "closedate": "2026-11-19", "opened_on": "2026-08-17",
     "amount": 10999, "lost_reason": "Vanta came up" } ] }
 ```
-`closedate` here is the **lost date** (`hs_v2_date_entered_current_stage`), and `opened_on` is the deal's `createdate`. The dashboard rejects any deal whose `opened_on` is missing or after `OPENED_BEFORE`. After a `2xx`, save the new state to the dashboard (`last_run` = now, plus the cursor fields). The dashboard dedupes by domain, so resending is harmless.
+`closedate` here is the **lost date** (`hs_v2_date_entered_current_stage`), and `opened_on` is the deal's `createdate`. The dashboard rejects any deal whose `opened_on` is missing or after `OPENED_BEFORE`. After a `2xx`, save the new state to the dashboard (`last_run` = now, the cursor fields, and `last_full_channel_read` as above). The dashboard dedupes by domain, so resending is harmless.
 
 ## 2. Fetch what needs checking
 
@@ -197,4 +198,4 @@ If the POST fails on the Mac, keep the file in `$OUT` and retry it at the start 
 
 ## 5. Report
 
-A short summary: assigned accounts rechecked and any conflicts released (with reasons), people found (accounts covered, average per account, how many came from the lost deal / HubSpot / Apollo / the company's site or web search, accounts with none), closed-lost deals sent per pass (new vs. already known), channel losses not yet 90 days old with the date each qualifies, domains checked, eligible / blocked / errors, the most common blockers, anything the dashboard rejected, and whether each POST succeeded.
+A short summary: assigned accounts rechecked and any conflicts released (with reasons), people found (accounts covered, average per account, how many came from the lost deal / HubSpot / Apollo / the company's site or web search, accounts with none), closed-lost deals sent per pass (new vs. already known), whether the channel read was full or new posts only (and the date range read), channel losses not yet 90 days old with the date each qualifies, domains checked, eligible / blocked / errors, the most common blockers, anything the dashboard rejected, and whether each POST succeeded.
