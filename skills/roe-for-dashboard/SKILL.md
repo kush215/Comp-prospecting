@@ -69,7 +69,7 @@ curl -sS -X POST "$DASH/api/ingest/closed-lost" "${AUTH[@]}" -H "Content-Type: a
 ```bash
 curl -sS "$DASH/api/roe/pending" "${AUTH[@]}"
 ```
-The response gives `prospects` (`id`, `domain`, `name`, `hubspot_company_id`), the `owners` whose activity blocks (name + HubSpot owner ID), `activity_window_days` (cutoff = now minus that many days), and `required_checks`. If `mode` is `internal`, the dashboard has its own HubSpot token now: stop, there's nothing to do. If `prospects` is empty, skip to step 4 with empty arrays.
+The response gives `prospects` (`id`, `domain`, `name`, `hubspot_company_id`), `sdr_owner_needed` (step 2c), the `owners` whose activity blocks (name + HubSpot owner ID), `activity_window_days` (cutoff = now minus that many days), and `required_checks`. If `mode` is `internal`, the dashboard has its own HubSpot token now: stop, there's nothing to do. If `prospects` is empty, skip step 3 (still do 2b and 2c) and send step 4 with empty arrays.
 
 ## 3. Check each domain
 
@@ -77,7 +77,7 @@ Run every check below, in order. As soon as a check finds a blocker you may stop
 
 Let `OWNERS` = the owner IDs from step 2, `CUTOFF` = the cutoff date.
 
-1. **`company`**: search companies where `domain` is in `[<domain>, www.<domain>]` (properties: `name`, `lifecyclestage`, `hubspot_owner_id`, `hubspot_owner_assigneddate`, `notes_last_updated`). There may be several records (duplicates); check all of them. **Blocker** if any has `lifecyclestage` = `customer`: `Customer: <company name>`. Ignore lifecycle stage `opportunity`: HubSpot leaves it in place after a deal is lost, so it doesn't mean anything is open. Open opportunities are judged by deal stage in check 3. No match at all is fine (the company is new to HubSpot).
+1. **`company`**: search companies where `domain` is in `[<domain>, www.<domain>]` (properties: `name`, `lifecyclestage`, `hubspot_owner_id`, `hubspot_owner_assigneddate`, `notes_last_updated`, `sdr_account_owner`). There may be several records (duplicates); check all of them. Put every distinct non-empty `sdr_account_owner` value from them in the record's `sdr_owner_ids` (`[]` if none is set or no company matched). It isn't a blocker: it decides which rep gets the account. A record without `sdr_owner_ids` can't be eligible. **Blocker** if any has `lifecyclestage` = `customer`: `Customer: <company name>`. Ignore lifecycle stage `opportunity`: HubSpot leaves it in place after a deal is lost, so it doesn't mean anything is open. Open opportunities are judged by deal stage in check 3. No match at all is fine (the company is new to HubSpot).
 2. **`contacts`**: search contacts where `hs_email_domain` = `<domain>` (properties: `email`, `lifecyclestage`, `hubspot_owner_id`, `hubspot_owner_assigneddate`, `notes_last_updated`). **Blocker** if any contact's `lifecyclestage` = `customer`: `Customer: <n> contact(s) marked customer`.
 3. **`deals`**: for each company record, search deals associated with it (properties: `dealname`, `hs_is_closed`, `hs_is_closed_won`, `closedate`, `cancellation_date`). **Blocker** for each deal whose stage is still open (`hs_is_closed` not `true`, meaning anything other than Closed Won / Closed Lost): `Open deal: <dealname>`. **Blocker** for each deal with `hs_is_closed_won` = `true`, `closedate` within the last 400 days, and no `cancellation_date`: `Closed-won deal: <dealname>`. Closed-lost deals don't block.
 4. **`activity`**: for each company record and up to 50 contacts, search calls, emails, meetings and notes associated with that record where `hubspot_owner_id` is in `OWNERS` and `hs_timestamp` ≥ `CUTOFF`; and tasks associated with it where `hubspot_owner_id` is in `OWNERS` and `hs_createdate` ≥ `CUTOFF`. You may skip calls/emails/meetings/notes for a record whose `notes_last_updated` is empty or before `CUTOFF`, but always check tasks. **Blocker**: `<Owner name> logged a <call|email|meeting|note|task> on <YYYY-MM-DD>`.
@@ -106,7 +106,7 @@ Record per domain:
 { "id": 17, "domain": "acme.io", "eligible": false,
   "blockers": ["Tanish Nichanametla logged a call on 2026-11-20"],
   "checks_completed": ["company", "contacts", "deals", "activity"],
-  "hubspot_company_id": "324775531241",
+  "hubspot_company_id": "324775531241", "sdr_owner_ids": ["168517645"],
   "evidence": { "companies": [{"id": "324775531241", "lifecyclestage": "opportunity"}], "contacts_checked": 1,
                 "deals": [{"id": "329537978083", "name": "Acme", "closed": true, "won": false}],
                 "activity": [{"type": "call", "id": "428886296280", "owner_id": "168517632", "at": "2026-11-20T22:20:02Z"}] } }
@@ -117,7 +117,7 @@ Pace yourself: check only the domains the dashboard sent in step 2 (it decides t
 
 ### Helpers (keep runs cheap)
 
-Steps 3, 2b and 3b are lookups, so hand them to helper agents on the small model and keep your own session for planning, checking their work and sending:
+Steps 3, 2b, 2c and 3b are lookups, so hand them to helper agents on the small model and keep your own session for planning, checking their work and sending:
 
 - **Always start helpers with the Agent tool's `model: "haiku"`.** Never run them on a larger model to "be safe": the dashboard already rejects any eligible result that lacks a completed check, and step 3's fail-closed rule turns anything a helper can't settle into an error, which is retried next run.
 - **Batch size:** about 20 domains per step-3 helper (so 4 helpers for 80 domains), and about 40 accounts per step-2b helper. Fewer, larger helpers cost less than many small ones, because each helper pays to load the skill and tools.
@@ -130,7 +130,7 @@ Steps 3, 2b and 3b are lookups, so hand them to helper agents on the small model
 - **Helpers write files and reply with counts only** (domains done, eligible, blocked, errors). They don't POST anything; you do, in step 4.
 - **Check every record before you send it.** Treat a record as an `error` for that domain, never as eligible, if any of these is true:
   - it isn't valid JSON or lacks `id` or `domain`;
-  - it says eligible while listing blockers or missing a required check;
+  - it says eligible while listing blockers, missing a required check, or without `sdr_owner_ids`;
   - its domain isn't one you assigned to that helper.
 
   If a whole helper fails, retry its batch once with a fresh helper. If that fails too, report the batch's domains as errors.
@@ -151,6 +151,23 @@ curl -sS -X POST "$DASH/api/assignments/conflicts" "${AUTH[@]}" -H "Content-Type
   "reason": "Kush Sarin enrolled 2 contacts in Closed Lost V2 on 2026-11-24" } ] }
 ```
 The dashboard takes the account off that rep's list. This is read-only in HubSpot and Nooks; report only what you found, with names and dates.
+
+## 2c. SDR account owner (before step 4)
+
+HubSpot's company field **SDR Account Owner** (`sdr_account_owner`, an owner ID) says which rep owns an account. The dashboard gives the account to that rep and **never to the other rep**, and it holds back eligible accounts until it knows the owner. So, for every account in `sdr_owner_needed` and every account in `assigned_recheck`:
+
+- Search companies where `domain` is in `[<domain>, www.<domain>]` (properties: `domain`, `sdr_account_owner`). Batch domains: one search can take up to 100 values in an `IN` filter. If the account has a `hubspot_company_id` that the domain search didn't return, fetch that record too.
+- `sdr_owner_ids` = every distinct non-empty `sdr_account_owner` across the matching records; `[]` if none is set or nothing matched.
+- **Fail closed:** if a lookup errors or you can't tell, leave that account out. It stays held and is retried next run. Never send `[]` for an account you couldn't look up.
+
+POST them all in one call, **before** step 4: the results POST starts the handout, and it should see these owners.
+```bash
+curl -sS -X POST "$DASH/api/roe/sdr-owners" "${AUTH[@]}" -H "Content-Type: application/json" --data-binary @"$OUT/sdr-owners-<run_id>.json"
+```
+```json
+{ "run_id": "<uuid>", "owners": [ { "prospect_id": 31, "domain": "alkera.ai", "sdr_owner_ids": ["168517645"] } ] }
+```
+The response says which assigned accounts it `moved` to their SDR owner (from the other rep's list) and which are held as `multiple` (duplicate records name different reps; fix the records in HubSpot).
 
 ## 3b. People to target (eligible accounts only)
 
@@ -198,4 +215,4 @@ If the POST fails on the Mac, keep the file in `$OUT` and retry it at the start 
 
 ## 5. Report
 
-A short summary: assigned accounts rechecked and any conflicts released (with reasons), people found (accounts covered, average per account, how many came from the lost deal / HubSpot / Apollo / the company's site or web search, accounts with none), closed-lost deals sent per pass (new vs. already known), whether the channel read was full or new posts only (and the date range read), channel losses not yet 90 days old with the date each qualifies, domains checked, eligible / blocked / errors, the most common blockers, anything the dashboard rejected, and whether each POST succeeded.
+A short summary: assigned accounts rechecked and any conflicts released (with reasons), people found (accounts covered, average per account, how many came from the lost deal / HubSpot / Apollo / the company's site or web search, accounts with none), closed-lost deals sent per pass (new vs. already known), whether the channel read was full or new posts only (and the date range read), SDR owners sent (accounts moved to their SDR owner, from whom to whom, and any held as `multiple`), channel losses not yet 90 days old with the date each qualifies, domains checked, eligible / blocked / errors, the most common blockers, anything the dashboard rejected, and whether each POST succeeded.
