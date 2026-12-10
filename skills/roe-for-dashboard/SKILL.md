@@ -79,7 +79,7 @@ Let `OWNERS` = the owner IDs from step 2, `CUTOFF` = the cutoff date.
 
 1. **`company`**: search companies where `domain` is in `[<domain>, www.<domain>]` (properties: `name`, `lifecyclestage`, `hubspot_owner_id`, `hubspot_owner_assigneddate`, `notes_last_updated`, `sdr_account_owner`). There may be several records (duplicates); check all of them. Put every distinct non-empty `sdr_account_owner` value from them in the record's `sdr_owner_ids` (`[]` if none is set or no company matched). It isn't a blocker: it decides which rep gets the account. A record without `sdr_owner_ids` can't be eligible. **Blocker** if any has `lifecyclestage` = `customer`: `Customer: <company name>`. Ignore lifecycle stage `opportunity`: HubSpot leaves it in place after a deal is lost, so it doesn't mean anything is open. Open opportunities are judged by deal stage in check 3. No match at all is fine (the company is new to HubSpot).
 2. **`contacts`**: search contacts where `hs_email_domain` = `<domain>` (properties: `email`, `lifecyclestage`, `hubspot_owner_id`, `hubspot_owner_assigneddate`, `notes_last_updated`). **Blocker** if any contact's `lifecyclestage` = `customer`: `Customer: <n> contact(s) marked customer`.
-3. **`deals`**: for each company record, search deals associated with it (properties: `dealname`, `hs_is_closed`, `hs_is_closed_won`, `closedate`, `cancellation_date`). **Blocker** for each deal whose stage is still open (`hs_is_closed` not `true`, meaning anything other than Closed Won / Closed Lost): `Open deal: <dealname>`. **Blocker** for each deal with `hs_is_closed_won` = `true`, `closedate` within the last 400 days, and no `cancellation_date`: `Closed-won deal: <dealname>`. Closed-lost deals don't block.
+3. **`deals`**: for each company record, search deals associated with it (properties: `dealname`, `dealstage`, `hubspot_owner_id`, `createdate`, `amount`, `hs_is_closed`, `hs_is_closed_won`, `closedate`, `cancellation_date`, `hs_v2_date_entered_current_stage`). Put every deal you found in the record's `deals` (format in step 2b), so the card can show them. **Blocker** for each deal whose stage is still open (`hs_is_closed` not `true`, meaning anything other than Closed Won / Closed Lost): `Open deal: <dealname>`. **Blocker** for each deal with `hs_is_closed_won` = `true`, `closedate` within the last 400 days, and no `cancellation_date`: `Closed-won deal: <dealname>`. Closed-lost deals don't block.
 4. **`activity`**: for each company record and up to 50 contacts, search calls, emails, meetings and notes associated with that record where `hubspot_owner_id` is in `OWNERS` and `hs_timestamp` ≥ `CUTOFF`; and tasks associated with it where `hubspot_owner_id` is in `OWNERS` and `hs_createdate` ≥ `CUTOFF`. You may skip calls/emails/meetings/notes for a record whose `notes_last_updated` is empty or before `CUTOFF`, but always check tasks. **Blocker**: `<Owner name> logged a <call|email|meeting|note|task> on <YYYY-MM-DD>`.
 5. **`owner_assignment`**: from the company and contact records already fetched: **Blocker** if `hubspot_owner_id` is in `OWNERS` and `hubspot_owner_assigneddate` ≥ `CUTOFF`: `Company was assigned to <owner name> on <date>` or `A contact was assigned to <owner name> on <date>`.
 6. **`geography`** (only when the prospect's `required_checks` lists it, today closed lost and hiring; both target the **US, Canada, Europe, Australia, New Zealand, Israel, Singapore and the UAE**): use the company record's `country`, `state` and `hs_country_code` from check 1 (fetch them if you didn't).
@@ -131,6 +131,7 @@ Steps 3, 2b, 2c and 3b are lookups, so hand them to helper agents on the small m
 - **Check every record before you send it.** Treat a record as an `error` for that domain, never as eligible, if any of these is true:
   - it isn't valid JSON or lacks `id` or `domain`;
   - it says eligible while listing blockers, missing a required check, or without `sdr_owner_ids`;
+  - it says eligible while its `deals` include an open one (that's an `Open deal` blocker);
   - its domain isn't one you assigned to that helper.
 
   If a whole helper fails, retry its batch once with a fresh helper. If that fails too, report the batch's domains as errors.
@@ -142,7 +143,18 @@ Steps 3, 2b, 2c and 3b are lookups, so hand them to helper agents on the small m
 1. HubSpot: any call, email, meeting, note or task associated with the company (or its contacts) since `assigned_on`, owned by one of the **other** owners in `owners` (not `rep_owner_id`).
 2. Nooks: for the account's contacts (by email, `include: sequenceStates`), any **active** sequence state created on or after `assigned_on` by a Nooks user who isn't the assigned rep (resolve the creator with `getUser` and compare emails; the rep's email is `<rep>@trycomp.ai`).
 
-If either finds something, it's a conflict. Report it in one POST at the end (skip the call if there are none):
+3. HubSpot deals: every deal associated with the account's company record(s) (by `hubspot_company_id`, and any other company record for the domain). For each, send `{ "id", "name": dealname, "stage": the stage's label, "open": hs_is_closed is not true, "won": hs_is_closed_won is true, "owner": the deal owner's name, "created_on": createdate, "closed_on": hs_v2_date_entered_current_stage when closed, "amount" }`. Give the stage label ("Qualified To Buy"), not its id: read the labels once per run (HubSpot pipeline stages, or `search_properties` for `dealstage`). Resolve owner names once per run with `search_owners`. An open deal isn't a conflict here; the dashboard flags it on the card so the rep checks with the owner. Send every account, including those with no deals (`"deals": []`), so the card shows today's state:
+   ```bash
+   curl -sS -X POST "$DASH/api/assignments/deals" "${AUTH[@]}" -H "Content-Type: application/json" --data-binary @"$OUT/deals-<run_id>.json"
+   ```
+   ```json
+   { "run_id": "<uuid>", "accounts": [ { "prospect_id": 31, "domain": "acme.io", "deals": [
+     { "id": "123456789", "name": "Acme - SOC 2", "stage": "Qualified To Buy", "open": true, "won": false,
+       "owner": "<AE name>", "created_on": "2026-11-23", "closed_on": null, "amount": null } ] } ] }
+   ```
+   Fail closed: if the deal search for an account errors, leave that account out (its card keeps yesterday's deals) rather than sending `[]`.
+
+If check 1 or 2 finds something, it's a conflict. Report it in one POST at the end (skip the call if there are none):
 ```bash
 curl -sS -X POST "$DASH/api/assignments/conflicts" "${AUTH[@]}" -H "Content-Type: application/json" --data-binary @"$OUT/conflicts-<run_id>.json"
 ```
@@ -215,4 +227,4 @@ If the POST fails on the Mac, keep the file in `$OUT` and retry it at the start 
 
 ## 5. Report
 
-A short summary: assigned accounts rechecked and any conflicts released (with reasons), people found (accounts covered, average per account, how many came from the lost deal / HubSpot / Apollo / the company's site or web search, accounts with none), closed-lost deals sent per pass (new vs. already known), whether the channel read was full or new posts only (and the date range read), SDR owners sent (accounts moved to their SDR owner, from whom to whom, and any held as `multiple`), channel losses not yet 90 days old with the date each qualifies, domains checked, eligible / blocked / errors, the most common blockers, anything the dashboard rejected, and whether each POST succeeded.
+A short summary: assigned accounts rechecked and any conflicts released (with reasons), people found (accounts covered, average per account, how many came from the lost deal / HubSpot / Apollo / the company's site or web search, accounts with none), closed-lost deals sent per pass (new vs. already known), whether the channel read was full or new posts only (and the date range read), assigned accounts with an open deal (how many, and whose deals), SDR owners sent (accounts moved to their SDR owner, from whom to whom, and any held as `multiple`), channel losses not yet 90 days old with the date each qualifies, domains checked, eligible / blocked / errors, the most common blockers, anything the dashboard rejected, and whether each POST succeeded.
