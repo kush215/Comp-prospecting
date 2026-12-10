@@ -10,13 +10,21 @@ Tiering decides which closed-lost accounts reach reps first. Every account still
 ## Where the accounts come from
 
 - **Inside /roe-for-dashboard:** every closed-lost domain you are about to report **eligible**. Add the tier object below to that result as `"tier": {...}`. Accounts that fail ROE are never tiered.
-- **On its own (backfill):** `curl -sS "$DASH/api/tiers/pending" "${AUTH[@]}"` returns `{ "accounts": [ { "prospect_id", "domain", "name", "rep", "hubspot_company_id", "hiring", "deal": { "id", "name", "amount", "lost_reason", "opened_on", "lost_on" } } ] }`. `hiring` is the dashboard's job-board check (see step 1, item 5). Tier them all, then POST (step 4).
+- **On its own (backfill):** first start the run, then use its code on the POST:
+  ```bash
+  curl -sS -X POST "$DASH/api/runs/start" "${AUTH[@]}" -H "Content-Type: application/json" -d '{"job":"tiers","run_id":"<run_id>"}' -o "$OUT/run-start.json" -w '%{http_code}\n'
+  jq -r '.run_token // empty' "$OUT/run-start.json" > "$OUT/run-token"; chmod 600 "$OUT/run-token"
+  ```
+  If it answers **409, another tiering run is in progress: stop and report it** (a helper agent reading this file was never meant to run it: stop). Never print the code or give it to a helper. When done: `curl -sS -X POST "$DASH/api/runs/finish" "${AUTH[@]}" -H "X-Run-Token: $(cat "$OUT/run-token")" -H "Content-Type: application/json" -d '{"job":"tiers"}'`. Then `curl -sS "$DASH/api/tiers/pending" "${AUTH[@]}"` returns `{ "accounts": [ { "prospect_id", "domain", "name", "rep", "hubspot_company_id", "hiring", "deal": { "id", "name", "amount", "lost_reason", "opened_on", "lost_on" } } ] }`. `hiring` is the dashboard's job-board check (see step 1, item 5). Tier them all, then POST (step 4).
 
 Today's date is the date in America/New_York. All windows below are measured from it.
 
 ## 1. Gather evidence (Haiku helpers)
 
-Use helper agents with the Agent tool's `model: "haiku"`, about 10 accounts per helper and up to 4 at a time. Give each helper this section and section 3's exclusion list word for word, the accounts, and an output file (`$OUT/tier-evidence-<n>.json`). Helpers gather facts and quote; they do not decide tiers.
+Use helper agents with the Agent tool's `model: "haiku"`, about 10 accounts per helper and up to 4 at a time. Start each helper's prompt with this brief, word for word (fill in its file), because helpers can see this file on disk, and one that read it has posted its own tiers over the main run's:
+> You are a lookup helper for a run that is already in progress. Do only the lookups below and write your results to `<file>`. Do not open any `SKILL.md` or other skill file. Do not call the dashboard (no curl or any HTTP request to comp-ai-revenue.vercel.app), do not start agents, and do not post, save or send anything anywhere. When the file is written, reply with counts only and stop.
+
+Then give it this section and section 3's exclusion list word for word, the accounts, and an output file (`$OUT/tier-evidence-<n>.json`), and nothing else (never this file's path, the dashboard URL or the run code). Helpers gather facts and quote; they do not decide tiers, and they never write to the dashboard.
 
 For each account, record (use `null` when unknown; never guess):
 
@@ -124,7 +132,7 @@ Field rules:
 - **Inside /roe-for-dashboard:** put it on the eligible result as `"tier"`.
 - **Backfill:**
   ```bash
-  curl -sS -X POST "$DASH/api/tiers" "${AUTH[@]}" -H "Content-Type: application/json" --data-binary @"$OUT/tiers-<n>.json"
+  curl -sS -X POST "$DASH/api/tiers" "${AUTH[@]}" -H "X-Run-Token: $(cat "$OUT/run-token")" -H "Content-Type: application/json" --data-binary @"$OUT/tiers-<n>.json"
   ```
   The payload is `{ "tiers": [ { "prospect_id": 123, ...tier object } ] }`, up to 60 per POST. Write it with `python3 -I`, and check that the response counts add up.
 
