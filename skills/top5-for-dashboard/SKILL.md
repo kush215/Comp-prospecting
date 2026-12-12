@@ -51,7 +51,7 @@ This stage stops at the accounts. Nothing is enrolled, tagged, drafted or writte
 1. **Nooks Hot Account Signals** (not exposed by listAccounts/getAccount): `askNooksAssistant` with this prompt, filling in the rep's name:
    > For accounts assigned to {rep name}, list every account with any of these active Hot Account Signals: Competitor Contract Renewal, New Leadership Hire, Hiring for X/Y/Z Roles, Recent Funding, Using Competitor. Return one row per account, with these columns: account name, domain, each signal on it, the signal's evidence date, the renewal month and incumbent where shown, the role title for any hire or job posting, and the evidence link. Include every matching account, not a sample. If the list is long, tell me the total and continue in follow-up messages.
 
-   Keep asking on the same thread until the list is complete; if it's too large, ask once per signal type. The assistant's rows are leads to verify, not facts.
+   Keep asking on the same thread until the list is complete (the whole book can be 200+ accounts; get every row); if it's too large, ask once per signal type. The assistant's rows are leads to verify, not facts. Save the full list to `$OUT/candidates.json` and report its size in progress.
 2. **Competitor in HubSpot:** companies with `sdr_account_owner` = the rep's owner id whose `compliance_tool` names a compliance-automation vendor (Vanta, Drata, Delve, Secureframe, Sprinto, Thoropass, Scrut, Oneleet, or similar), even with no Nooks signal.
 
 ## 2. Exclusions (step `exclusions`)
@@ -59,7 +59,8 @@ This stage stops at the accounts. Nothing is enrolled, tagged, drafted or writte
 HubSpot is the source of truth. For each candidate, look up the company by domain and keep it only if:
 - `sdr_account_owner` is the rep (Nooks' owner field is never enough);
 - it has **no open deal**;
-- its domain isn't on the claim's `account` rejections.
+- its domain isn't on the claim's `account` rejections;
+- it isn't a **current customer** (lifecycle stage `customer`, or a closed-won deal in the last 400 days without a cancellation).
 
 Then leave out, recording each in `excluded` with the reason (names of companies are fine; no people's names):
 - **Already in play:** 3 or more prospects at the account in an active or paused Nooks sequence. With 1 or 2, keep it and set `in_play` (who's sequenced is fine as a count and sequence name: "2 people in Vanta Competitive V2 since Nov 20").
@@ -70,12 +71,12 @@ Then leave out, recording each in `excluded` with the reason (names of companies
 
 ## 3. Pick what to verify (step `scoring`)
 
-Rank the remaining candidates with the same rules the dashboard uses, on the unverified signals, only to choose which to verify:
+Work from the **whole** candidate list, not a sample: every account with a Tier 1-type signal on the Nooks list (a renewal month in the next 90 days, a security-type leadership hire in the last 30 days, an audit deadline) goes through step 2's exclusions, then the strongest Tier 2 accounts until you have at least 15 that pass. Rank them with the same rules the dashboard uses, on the unverified signals, only to choose which to verify:
 - Tier 1, 10 points each: competitor renewal with a renewal **month** in the next 90 days; new security / compliance / GRC / IT security / CISO hire in the last 30 days; audit or SOC 2 / ISO deadline in the next 90 days.
 - Tier 2, 4 points each (last 30 days): security or compliance job posting; trust center showing a competitor or stale audit dates; funding.
 - "Using competitor" names the incumbent and scores nothing by itself. A renewal month already past isn't Tier 1 (the dashboard flags it "Renewal may have passed - confirm").
 
-Verify the **top ~10**, plus every account with a known competitor but no datable renewal (they go to the dashboard's "Confirm renewal" list).
+Verify the **top ~10**, plus every account with a known competitor but no datable renewal (they go to the dashboard's "Confirm renewal" list). If fewer than 5 of the first 10 come back with a verified Tier 1 signal, verify the next 5 in line before posting, so a weak first batch doesn't leave the rep with an empty list.
 
 ## 4. Verify, in parallel (step `verify`)
 
@@ -97,7 +98,7 @@ As helpers finish, post a progress update (`"step":"verify","done":<accounts ver
 | D. Security / compliance job postings | Ask the Nooks assistant for each hiring signal's evidence (role, posted date, still open, job link). Then the careers page and job boards (Greenhouse, Ashby, Lever, Workable) by web search; Apollo job postings as needed. A posting Nooks flags that web search can't find isn't unverified: confirm or reject it through the Nooks assistant (LinkedIn job pages are mostly not indexed). Only postings dated in the last 30 days count; check each posting's own date. Read each in-window posting's text. |
 | E. Funding | Web search for recent rounds; Apollo organization lookup. |
 
-**Trust center scan.** Open the trust center (`trust.<domain>`, `security.<domain>`, `/trust`, `/security`, footer links) in headless Chromium (Playwright is installed; `require('playwright')`, `chromium.launch()`), read the visible text **and the page source**: look for "Powered by" and platform domains (assets.vanta.com, drata, safebase.io, secureframe, sprinto, conveyor, whistic, trustcloud, thoropass, delve, oneleet, scrut). Gated trust centers still show the platform in the source. Web search alone isn't a scan. Record `scan_status`: `scanned` (opened and read), `none_exists` (looked properly, no trust center), `couldnt_verify` (with the reason in coverage B). Vendor confidence: `confirmed` (a Powered-by badge or platform assets in the source, or the prospect said so in the record), `likely` (one indirect source, e.g. a job post naming it), `unknown`. A failed scan never removes an account; it just earns no trust-center points.
+**Trust center scan.** If a company's site answers with a proxy error (HTTP 403 from the proxy, `ERR_TUNNEL_CONNECTION_FAILED`), the task's environment is blocking the open web: mark `couldnt_verify` with that reason and say so in the run summary ("trust centers blocked by the environment's network"), so the rep can fix the environment. Open the trust center (`trust.<domain>`, `security.<domain>`, `/trust`, `/security`, footer links) in headless Chromium (Playwright is installed; `require('playwright')`, `chromium.launch()`), read the visible text **and the page source**: look for "Powered by" and platform domains (assets.vanta.com, drata, safebase.io, secureframe, sprinto, conveyor, whistic, trustcloud, thoropass, delve, oneleet, scrut). Gated trust centers still show the platform in the source. Web search alone isn't a scan. Record `scan_status`: `scanned` (opened and read), `none_exists` (looked properly, no trust center), `couldnt_verify` (with the reason in coverage B). Vendor confidence: `confirmed` (a Powered-by badge or platform assets in the source, or the prospect said so in the record), `likely` (one indirect source, e.g. a job post naming it), `unknown`. A failed scan never removes an account; it just earns no trust-center points.
 
 **Job posting text.** For each in-window security / compliance / GRC posting, read the text, not just the title. Extract: any compliance vendor named (counts as `likely`), frameworks in scope (SOC 2, ISO 27001 / 42001, HIPAA, PCI) and whether it's a first audit or a renewal, responsibilities useful as email context ("will lead the SOC 2 audit", "first dedicated security hire", "own vendor reviews"), and the posted date. Put the useful lines in `job_context`, paraphrased, with the date.
 
@@ -138,7 +139,9 @@ curl -sS -X POST "$DASH/api/signals/results" "${AUTH[@]}" "${RUN[@]}" -H "Conten
   "summary": "Counts only: 38 candidates, 9 excluded (3 AE active, 4 cooling off, 2 in play), 12 verified."
 }
 ```
-- `type` is one of `renewal`, `security_hire`, `audit_deadline`, `job_posting`, `trust_center`, `funding`, `using_competitor`. Dates are `YYYY-MM-DD`; `renewalMonth` is `YYYY-MM`.
+- `type` is one of `renewal`, `security_hire`, `audit_deadline`, `job_posting`, `trust_center`, `funding`, `using_competitor`. Dates are `YYYY-MM-DD`, or `YYYY-MM` when the source only gives the month (e.g. a hire "since Aug 2026"); never words. `renewalMonth` is `YYYY-MM`. Keep `label` under 120 characters and `detail` under 300.
+- `closed_lost.owner` is the deal owner's **name** (resolve the owner id once per run with HubSpot `search_owners`), not the id.
+- Before posting, check the file parses and matches this shape (`jq` it); a 400 response lists what to fix.
 - Send unverified signals too, with `verified: false`: the dashboard shows them greyed out with 0 points, so the rep sees what didn't check out.
 - `hubspot_updates`: only `compliance_tool`, `compliance_frameworks`, `compliance_scanner_summary`, current value vs what the scan found, and only where they differ. Never write them to HubSpot yourself.
 - `coverage`: `"done"`, or `"not run: <reason>"` for each of A-E.
