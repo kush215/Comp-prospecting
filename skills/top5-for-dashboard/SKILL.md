@@ -139,7 +139,7 @@ curl -sS -X POST "$DASH/api/signals/results" "${AUTH[@]}" "${RUN[@]}" -H "Conten
   "summary": "Counts only: 38 candidates, 9 excluded (3 AE active, 4 cooling off, 2 in play), 12 verified."
 }
 ```
-- `type` is one of `renewal`, `security_hire`, `audit_deadline`, `job_posting`, `trust_center`, `funding`, `using_competitor`. Dates are `YYYY-MM-DD`, or `YYYY-MM` when the source only gives the month (e.g. a hire "since Aug 2026"); never words. `renewalMonth` is `YYYY-MM`. Keep `label` under 120 characters and `detail` under 300.
+- `type` is one of `renewal`, `security_hire`, `audit_deadline`, `job_posting`, `trust_center`, `funding`, `using_competitor`. Dates are `YYYY-MM-DD`, or `YYYY-MM` when the source only gives the month (e.g. a hire "since Aug 2026"); never words. `renewalMonth` is `YYYY-MM`. Keep `label` short (under 80 characters) and say only *what*: a role and person as "Director of Information Security (First Last)", a posting as its job title, a renewal as "Vanta contract renewal". Never put a date in `label` (it goes in `date` / `renewalMonth`, and the card shows it), and keep `source` short ("Nooks assistant", "Ashby posting", "trust center scan"). Keep `detail` under 300.
 - `closed_lost.owner` is the deal owner's **name** (resolve the owner id once per run with HubSpot `search_owners`), not the id.
 - Before posting, check the file parses and matches this shape (`jq` it); a 400 response lists what to fix.
 - Send unverified signals too, with `verified: false`: the dashboard shows them greyed out with 0 points, so the rep sees what didn't check out.
