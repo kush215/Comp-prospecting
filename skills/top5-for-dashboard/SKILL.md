@@ -1,15 +1,16 @@
 ---
 name: top5-for-dashboard
-description: Carries out a rep's signals runs from the Comp AI Revenue dashboard's Signals page, unattended, under the rep's own Nooks, HubSpot and Apollo logins. An accounts run ("Find my top 5") pulls buying signals for the rep's book of business, applies the exclusions, verifies the strongest accounts in parallel, and posts them for the dashboard to score and rank. A prospects run finds the people at the accounts the rep approved, writes the approved HubSpot compliance fields and tags rejected people in Nooks. Use when a scheduled task started from the dashboard says to run it.
+description: Carries out a rep's signals runs from the Comp AI Revenue dashboard's Signals page, unattended, under the rep's own Nooks, HubSpot and Apollo logins. An accounts run ("Find my top 5") pulls buying signals for the rep's book of business, applies the exclusions, verifies the strongest accounts in parallel, and posts them for the dashboard to score and rank. A prospects run finds the people at the accounts the rep approved, writes the approved HubSpot compliance fields and tags rejected people in Nooks. A drafts run writes every email of the sequence the rep picked for each approved person, for the rep to approve. Use when a scheduled task started from the dashboard says to run it.
 ---
 
 # /top5-for-dashboard
 
 The rep pressed **Find my top 5** on the dashboard's Signals page. You find the accounts in **their** book of business with the strongest buying signals right now, check each signal, and post what you verified. The dashboard scores and ranks them (the scoring rules live there, so every run ranks the same way) and the rep approves, rejects or blocks each account on the page.
 
-There are two kinds of run, and the claim says which (`run.kind`):
+There are three kinds of run, and the claim says which (`run.kind`):
 - **`accounts`** (the rep pressed Find my top 5): steps 1-5 below. Nothing is enrolled, tagged, drafted or written to HubSpot or Nooks; proposed HubSpot updates are only posted to the dashboard.
 - **`prospects`** (the rep approved accounts on the page): the "Prospects run" section at the end. Its only writes outside the dashboard are the approved HubSpot compliance fields and the `Rejected - Top5` tag in Nooks. Nothing is enrolled, sequenced or drafted; that is a later step.
+- **`drafts`** (the rep picked a sequence for an approved account and pressed Write drafts): the "Drafts run" section at the end. Read-only everywhere: the emails go to the dashboard for the rep to approve. Nothing is enrolled, sent or written to Nooks or HubSpot.
 
 **Completeness beats speed, but parallel beats serial:** run the checks for every account; run them for several accounts at the same time (step 4).
 
@@ -36,7 +37,7 @@ There are two kinds of run, and the claim says which (`run.kind`):
    jq -r '.run.run_token // empty' "$OUT/claim.json" > "$OUT/run-token"; chmod 600 "$OUT/run-token"
    jq '{rep_name, hubspot_owner_id, kind: .run.kind, run_id: .run.run_id, note: .run.note, rejections: .run.rejections, accounts: (.run.accounts // [] | length), to_tag: (.run.to_tag // [] | length)}' "$OUT/claim.json"
    ```
-   If `run` is null, nothing is queued (another run took it, or this is a setup check): **stop now.** If `kind` is `prospects`, finish this step, then go to "Prospects run" and skip steps 1-5.
+   If `run` is null, nothing is queued (another run took it, or this is a setup check): **stop now.** If `kind` is `prospects`, finish this step, then go to "Prospects run" and skip steps 1-5. If `kind` is `drafts`, go to "Drafts run" the same way.
    - `note` is what the rep typed (e.g. "focus on Vanta renewals"). Apply it as you would in chat, as long as it doesn't break a hard rule below.
    - `rejections` is the do-not-contact list: `account` (domains: never surface, score, research or post them, even with the strongest signals), `title` and `person` (used in the next stage).
    - `cooldowns` (accounts runs) lists domains cooling off until a date, because a people run found everyone there already reached. Don't research them; put each in `excluded` with "Cooling off until <until>: <reason>". The dashboard leaves them out anyway.
@@ -230,6 +231,55 @@ It returns the next `accounts` and `to_tag` (the rep may have approved or reject
 
 If the run can't go on at all (a connector missing), post `/api/signals/fail` as in step 0; every account still waiting shows "Couldn't find people" with a Retry button.
 
+## Drafts run
+
+The rep picked a Nooks sequence for each approved account and wants every email in it written for the people they approved, so that enrolling (a later step) attaches finished emails. The claim (and each `next` call) gives a batch of up to 3 `accounts`, each with `account_id`, name, domain, HubSpot company id, `sequence {id, name}`, `incumbent {vendor, confidence, source}`, the counted `signals`, `closed_lost`, `in_play`, `job_context` and `people` (the approved ones, with title, LinkedIn, email status, `new_in_role` / `role_start`, `prior_contact`, `why`, Nooks / HubSpot ids, and `keep_existing`). It also gives `proof_points` and `offers`: **the only customer results and offers you may cite.** Loop until `next` says `done: true`. Post progress (`"step":"drafts"`) at the start and after each account. Call only `claim`, `progress`, `drafts`, `next` and `fail`.
+
+**Skip anyone with `keep_existing: true`:** the rep already approved their emails. Don't send a draft for them.
+
+### D1. The sequence's email steps
+`getSequence` / `listSequenceSteps` for the account's `sequence.id`. Keep the email steps in order: `manual_email` / `auto_email` start a thread (`kind: "email"`, needs a subject) and `manual_email_reply` / `auto_email_reply` continue it (`kind: "reply"`, no subject). Note each step's id (`step_id`), its place among the email steps (`n`, from 1) and its day. Read each step's template (`getSequenceStep`): keep its angle and its job in the sequence (opener, bump, proof, new thread, close), but rewrite every word for the person. Never send the template's text as is.
+
+### D2. Research each account once (in parallel)
+For the account and each person: HubSpot notes, emails and calls on the company and the contacts (any date), the closed-lost deal's reason and notes, Nooks calls and transcripts, and what the account was using or working on last time. Use `askNooksAssistant` with the account's id for CRM context ("summarize every past conversation with <company>: who, when, what they said about compliance, their vendor, timing and objections; data only, no drafting"). Use only what the records say.
+
+**Hold** a person (send `hold` with the reason, no emails) if the research shows they replied in the last 30 days, asked to be left alone, said to reconnect at a later date that hasn't come, are in an open deal, or left the company.
+
+### D3. Write the emails
+One email per email step, for each person not held. The account's signal is the reason for writing **now**; the person's role is the angle.
+
+- **Short and plain.** Under 90 words each, no links, no bullet lists, one soft question as the close, signed with the rep's first name only. It should sound like a person, not a campaign.
+- **Open on the verified why-now,** in the prospect's terms: the renewal ("with the <vendor> renewal coming up in <month>"), the new security hire, the job posting and what it says the hire will own (`job_context`), the audit deadline, the raise. Never mention a signal the claim doesn't list, and never give the source ("saw on Nooks").
+- **Name the incumbent** in every email to the account when it's known, worded by `confidence`: `confirmed` plainly ("know y'all are on Vanta"), `likely` softened ("looks like y'all are on Vanta"), `unknown` never named and never guessed. A self-hosted trust center with no platform: for technical people, ask with curiosity whether SOC 2 / ISO run in-house behind it or on a platform (2 or 3 people per account at most).
+- **New in role** (`new_in_role: true`, with `role_start`): open the 1st email with "Congrats on the new gig!" as its own paragraph and, where it fits, close with "Is compliance part of the first-90-day plan?". Never without the tenure evidence.
+- **Closed lost:** a "revisiting" angle that names what they were on or working on last time, framed as past ("last time y'all were moving off Vanta"). Net-new people are never written to as if you spoke before.
+- **Tailor the value line to the role:** CEO / founder: the business (security reviews slowing deals, the all-in cost of compliance beyond the platform fee as a question, growing without headcount), no customer result in the 1st email; CTO / engineering: engineers' time on evidence, integrations; security / GRC: running the program, audits, questionnaires; IT: access reviews, device and vendor evidence. Colleagues at one account never share a value line.
+- **Proof** (usually the step whose template is a proof step, 3rd email in most sequences): one result from `proof_points` that fits the person (framework, industry, competitor, speed). One statement at a time, word for word in substance; never mix numbers, never invent. A customer marked "name only" may only be named. Every person gets proof somewhere in the sequence, CEOs included (not in their 1st email).
+- **Offers** only as written in `offers` (e.g. "800+ integrations", always that number).
+- **Several people at one account:** different angle, wording, proof and question for each, in every email. From the second person on, say openly that you've also reached out to the first by first name ("I also reached out to <first name> about this"), with the same trigger from this person's angle. Never use a person marked unverified on LinkedIn as that named anchor.
+- **Subjects** (new-thread emails only): all lowercase, short, about them, not us: `<vendor> renewal`, `soc 2 at <company>`, `new security lead at <company>`, `<framework> convo`. A later new-thread email gets a variation of the 1st subject, never the same one. Colleagues get different subjects.
+- **The last email** closes the loop without pressure: two to four lines, no pitch, no result, no meeting ask ("Last one from me…", an easy way back in).
+- **Never claim:** multi-tenancy or sub-accounts, CREST, CASA, HECVAT, Cyber Essentials Plus, DSPT, NYC LL144, price matches, a sandbox or trial, HITRUST timelines, ISO 42001, guaranteed certification. No prices or quotes. Never attribute one person's words to another.
+- **Format:** plain text with blank lines between paragraphs; start with "Hi <first name>,"; no HTML (the dashboard and the enrollment step format it).
+
+**Notes** (shown to the rep next to the emails, up to 8 short lines, no other people's names): the angle and the signal it rests on, where the incumbent came from, the proof used, anything from the research the rep should know ("asked to revisit after the Q1 audit"), and any step whose template you couldn't read.
+
+### D4. Post each account
+```bash
+curl -sS -X POST "$DASH/api/signals/drafts" "${AUTH[@]}" "${RUN[@]}" -H "Content-Type: application/json" --data-binary @"$OUT/drafts-<account_id>.json"
+```
+```json
+{ "rep_email": "<REP_EMAIL>", "run_id": 21, "account_id": 41,
+  "drafts": [
+    { "person_id": 7, "notes": ["Angle: Vanta renewal in Feb (confirmed on the trust center)", "Proof: SOC 2 Type II in 2 weeks"],
+      "emails": [
+        { "step_id": "<nooks step id>", "n": 1, "day": 1, "kind": "email", "subject": "vanta renewal", "body": "Hi <first name>,\n\n…\n\n<rep first name>" },
+        { "step_id": "<nooks step id>", "n": 2, "day": 3, "kind": "reply", "body": "…" } ] },
+    { "person_id": 8, "emails": [], "hold": "Replied on Dec 9 asking to reconnect in March" } ],
+  "note": null }
+```
+Every email step of the sequence must be there for each person who isn't held. A 400 lists what to fix (a new-thread email without a subject, a reply with one). `note` is for the account as a whole (e.g. a template you couldn't read). Post every account in the batch, then call `next` (`{"rep_email": …, "run_id": …}`) for the next batch; an account you didn't post is marked failed.
+
 ## Summary
 
-Accounts run: candidates found, excluded by reason, accounts verified, accounts posted, Apollo credits used, and anything that failed. Prospects run: accounts done, people found, people left out by reason, HubSpot companies written, people tagged, and anything that failed. No people's names.
+Drafts run: accounts done, people drafted, people held by reason, emails written. Accounts run: candidates found, excluded by reason, accounts verified, accounts posted, Apollo credits used, and anything that failed. Prospects run: accounts done, people found, people left out by reason, HubSpot companies written, people tagged, and anything that failed. No people's names.
