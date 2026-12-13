@@ -249,21 +249,37 @@ For the account and each person: HubSpot notes, emails and calls on the company 
 **`email_style.guide` is the authority on how to write.** Follow its rules and model every email on its examples: structure, length, tone, openers, phrasings, CTAs, subjects, how it names the incumbent, new-in-role, CEO, role value lines, multi-threading and proof. Where anything in this skill differs from the guide on how to write, the guide wins. Ignore only its instructions about gates, enrolling, Nooks tasks, Apollo or Notion: this run is read-only and posts drafts to the dashboard. The examples name real people for reference: never carry their details into someone else's email.
 
 One email per email step, for each person not held, written one person at a time (not all in one pass). What the dashboard adds on top of the guide:
+- **Pick the trigger person first.** Before writing, decide whose arrival is the account's why-now: the most senior new security / compliance / IT leader (CISO, Head / Director / VP of Security or InfoSec) who started in the last ~90 days. A newer individual contributor (an analyst, an officer the claim or the records call "individual contributor" or "not leadership", an engineer) never outranks them. In the guide's examples, the new security leader is the named trigger in everyone else's emails. Stack the other verified signals (an open security posting, a second hire) after them, as the Jeff takeaway says.
+- **Never describe someone's job beyond their title.** Don't say anyone "owns", "leads" or "runs" security unless their title says so (a Director of InfoSec leads InfoSec; an Information Security Officer who is an individual contributor doesn't own anything).
 - **The why-now is the claim's verified signals** for the account (and `job_context`); never mention a signal the claim doesn't list, and never name the source.
-- **Incumbent wording by `confidence`:** `confirmed` plainly, `likely` softened, `unknown` never named (as the guide says).
-- **Proof:** only results from `proof_points` / `offers` or the guide's own list, one statement at a time, word for word in substance.
+- **No facts that aren't in the records.** Nothing about the company's market, customers, product, region, headcount or plans unless the claim or the records you read say it ("EU-based team" from a job posting's city is a guess, not a fact). If you'd have to infer it, leave it out.
+- **The incumbent is confirmed.** The rep approved the account with that incumbent on the card, so name it plainly in every email ("Saw the trust center runs on Vanta", "curious how the Vanta line item stacks up…"). Never "looks like" or "what looks like", even where an older guide example does. If the claim has no incumbent, never name or guess one.
+- **One question, then the ask.** Each email asks one question about them (trigger and pain merged with a dash, as the guide's examples do), then ends on a soft ask ("Open to a quick look?", "Worth a side-by-side before the next renewal?", "Is compliance part of the first-90-day plan?"). Email 1 always ends on the ask. Never turn the question into a statement to save a question mark.
+- **Proof and product claims:** customer results only from `proof_points` / `offers` or the guide's own list, one statement at a time, word for word in substance, and each customer used for at most one person per account. Product capabilities only as the guide or `offers` state them; nothing else (no framework mapping, GDPR, device or other claims the guide doesn't approve).
+- **New-thread emails read as new:** no "Different angle -", "New thread -", "Separate note" or similar label; open with the hook itself.
 - **Blank templates:** if a step's template in Nooks is empty or just placeholders, use the step's role from the guide's arc (opener, follow-up, proof, new thread, breakup, by position) and say "Templates were blank in Nooks; used the guide's arc" in the account's `note`.
-- **Format:** plain text, blank lines between paragraphs, "Hi <first name>," to start, signed with the rep's first name; no HTML.
+- **Format:** plain text, blank lines between paragraphs, greeting and sign-off as the guide's examples do; no HTML.
 
 ### D3b. Check every email before posting (required)
-Re-read each person's emails against the guide and fix any that fail, then re-read the account as a whole:
-- under the guide's word limit (count the words), no links, one soft question, signed with the first name only;
-- opens the way the guide's examples open (new-in-role line on its own when `new_in_role`, the why-now in their terms), not with a generic intro;
-- incumbent named in every email to the account when known, worded by confidence; never guessed;
+First each person, then the account as a whole. Fix anything that fails and check again; don't post an email you wouldn't send.
+
+Each person:
+- under the guide's word limit (count the words), no links, signed as the guide's examples are;
+- exactly one question about them, then a soft ask; email 1 ends on the ask;
+- opens the way the guide's examples open (new-in-role line when `new_in_role`, the trigger person and the why-now in their terms), not a generic intro or a label;
+- the trigger person is the senior new leader, named correctly, with no scope beyond their title;
+- the incumbent named plainly in every email when the claim has one; never softened, never guessed;
 - the proof step has one approved result; a CEO's 1st email has none;
-- no two people at the account share an opener, value line, proof result, question or subject;
-- nothing the guide or this skill says never to claim; nothing invented.
-Rewrite what fails; don't post an email you wouldn't send. Say in `notes` which guide example each person's arc is modelled on.
+- every fact is in the claim or the records; every product claim is in the guide or `offers`; nothing from a never-claim list.
+
+The account (compare everyone's emails side by side, step by step):
+- **Openings:** no two people share the trigger sentence. Fail any pair of emails that share 8 or more consecutive words outside the greeting, the sign-off and the guide's set lines (the congrats line, the first-90-day close, "Asking because").
+- **Value lines, questions and asks:** different for each person at the same step; the CEO's and the CTO's emails never match.
+- **Subjects:** all different. Use the guide's shapes; when there's a named new leader, the "<first name> - new role" / "qq - new role" style fits their colleagues and them.
+- **Customers:** no customer used for two people at the account.
+- **Steps 3 to 5:** not one template with names swapped; vary the opening and the shape per person.
+
+Say in `notes` which guide example each person's arc is modelled on, and who the trigger person is.
 
 **Notes** (shown to the rep next to the emails, up to 8 short lines, no other people's names): the angle and the signal it rests on, where the incumbent came from, the proof used, anything from the research the rep should know ("asked to revisit after the Q1 audit"), and any step whose template you couldn't read.
 
