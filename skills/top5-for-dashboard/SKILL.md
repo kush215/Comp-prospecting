@@ -233,7 +233,7 @@ If the run can't go on at all (a connector missing), post `/api/signals/fail` as
 
 ## Drafts run
 
-The rep picked a Nooks sequence for each approved account and wants every email in it written for the people they approved, so that enrolling (a later step) attaches finished emails. The claim (and each `next` call) gives a batch of up to 3 `accounts`, each with `account_id`, name, domain, HubSpot company id, `sequence {id, name}`, `incumbent {vendor, confidence, source}`, the counted `signals`, `closed_lost`, `in_play`, `job_context` and `people` (the approved ones, with title, LinkedIn, email status, `new_in_role` / `role_start`, `prior_contact`, `why`, Nooks / HubSpot ids, and `keep_existing`). It also gives `proof_points` and `offers`: **the only customer results and offers you may cite.** Loop until `next` says `done: true`. Post progress (`"step":"drafts"`) at the start and after each account. Call only `claim`, `progress`, `drafts`, `next` and `fail`.
+The rep picked a Nooks sequence for each approved account and wants every email in it written for the people they approved, so that enrolling (a later step) attaches finished emails. The claim (and each `next` call) gives **one** account at a time in `accounts`, each with `account_id`, name, domain, HubSpot company id, `sequence {id, name}`, `incumbent {vendor, confidence, source}`, the counted `signals`, `closed_lost`, `in_play`, `job_context` and `people` (the approved ones, with title, LinkedIn, email status, `new_in_role` / `role_start`, `prior_contact`, `why`, Nooks / HubSpot ids, and `keep_existing`). It also gives `proof_points` and `offers` (the only customer results and offers you may cite, together with any the guide lists), and **`email_style`: the rep's own email style guide**, word for word from the skill they trained in chat, with every email they wrote and approved. Read `email_style.preamble`, then all of `email_style.guide`, before writing anything. Loop until `next` says `done: true`. Post progress (`"step":"drafts"`) at the start and after each account. Call only `claim`, `progress`, `drafts`, `next` and `fail`.
 
 **Skip anyone with `keep_existing: true`:** the rep already approved their emails. Don't send a draft for them.
 
@@ -245,22 +245,25 @@ For the account and each person: HubSpot notes, emails and calls on the company 
 
 **Hold** a person (send `hold` with the reason, no emails) if the research shows they replied in the last 30 days, asked to be left alone, said to reconnect at a later date that hasn't come, are in an open deal, or left the company.
 
-### D3. Write the emails
-One email per email step, for each person not held. The account's signal is the reason for writing **now**; the person's role is the angle.
+### D3. Write the emails: the rep's guide, exactly
+**`email_style.guide` is the authority on how to write.** Follow its rules and model every email on its examples: structure, length, tone, openers, phrasings, CTAs, subjects, how it names the incumbent, new-in-role, CEO, role value lines, multi-threading and proof. Where anything in this skill differs from the guide on how to write, the guide wins. Ignore only its instructions about gates, enrolling, Nooks tasks, Apollo or Notion: this run is read-only and posts drafts to the dashboard. The examples name real people for reference: never carry their details into someone else's email.
 
-- **Short and plain.** Under 90 words each, no links, no bullet lists, one soft question as the close, signed with the rep's first name only. It should sound like a person, not a campaign.
-- **Open on the verified why-now,** in the prospect's terms: the renewal ("with the <vendor> renewal coming up in <month>"), the new security hire, the job posting and what it says the hire will own (`job_context`), the audit deadline, the raise. Never mention a signal the claim doesn't list, and never give the source ("saw on Nooks").
-- **Name the incumbent** in every email to the account when it's known, worded by `confidence`: `confirmed` plainly ("know y'all are on Vanta"), `likely` softened ("looks like y'all are on Vanta"), `unknown` never named and never guessed. A self-hosted trust center with no platform: for technical people, ask with curiosity whether SOC 2 / ISO run in-house behind it or on a platform (2 or 3 people per account at most).
-- **New in role** (`new_in_role: true`, with `role_start`): open the 1st email with "Congrats on the new gig!" as its own paragraph and, where it fits, close with "Is compliance part of the first-90-day plan?". Never without the tenure evidence.
-- **Closed lost:** a "revisiting" angle that names what they were on or working on last time, framed as past ("last time y'all were moving off Vanta"). Net-new people are never written to as if you spoke before.
-- **Tailor the value line to the role:** CEO / founder: the business (security reviews slowing deals, the all-in cost of compliance beyond the platform fee as a question, growing without headcount), no customer result in the 1st email; CTO / engineering: engineers' time on evidence, integrations; security / GRC: running the program, audits, questionnaires; IT: access reviews, device and vendor evidence. Colleagues at one account never share a value line.
-- **Proof** (usually the step whose template is a proof step, 3rd email in most sequences): one result from `proof_points` that fits the person (framework, industry, competitor, speed). One statement at a time, word for word in substance; never mix numbers, never invent. A customer marked "name only" may only be named. Every person gets proof somewhere in the sequence, CEOs included (not in their 1st email).
-- **Offers** only as written in `offers` (e.g. "800+ integrations", always that number).
-- **Several people at one account:** different angle, wording, proof and question for each, in every email. From the second person on, say openly that you've also reached out to the first by first name ("I also reached out to <first name> about this"), with the same trigger from this person's angle. Never use a person marked unverified on LinkedIn as that named anchor.
-- **Subjects** (new-thread emails only): all lowercase, short, about them, not us: `<vendor> renewal`, `soc 2 at <company>`, `new security lead at <company>`, `<framework> convo`. A later new-thread email gets a variation of the 1st subject, never the same one. Colleagues get different subjects.
-- **The last email** closes the loop without pressure: two to four lines, no pitch, no result, no meeting ask ("Last one from me…", an easy way back in).
-- **Never claim:** multi-tenancy or sub-accounts, CREST, CASA, HECVAT, Cyber Essentials Plus, DSPT, NYC LL144, price matches, a sandbox or trial, HITRUST timelines, ISO 42001, guaranteed certification. No prices or quotes. Never attribute one person's words to another.
-- **Format:** plain text with blank lines between paragraphs; start with "Hi <first name>,"; no HTML (the dashboard and the enrollment step format it).
+One email per email step, for each person not held, written one person at a time (not all in one pass). What the dashboard adds on top of the guide:
+- **The why-now is the claim's verified signals** for the account (and `job_context`); never mention a signal the claim doesn't list, and never name the source.
+- **Incumbent wording by `confidence`:** `confirmed` plainly, `likely` softened, `unknown` never named (as the guide says).
+- **Proof:** only results from `proof_points` / `offers` or the guide's own list, one statement at a time, word for word in substance.
+- **Blank templates:** if a step's template in Nooks is empty or just placeholders, use the step's role from the guide's arc (opener, follow-up, proof, new thread, breakup, by position) and say "Templates were blank in Nooks; used the guide's arc" in the account's `note`.
+- **Format:** plain text, blank lines between paragraphs, "Hi <first name>," to start, signed with the rep's first name; no HTML.
+
+### D3b. Check every email before posting (required)
+Re-read each person's emails against the guide and fix any that fail, then re-read the account as a whole:
+- under the guide's word limit (count the words), no links, one soft question, signed with the first name only;
+- opens the way the guide's examples open (new-in-role line on its own when `new_in_role`, the why-now in their terms), not with a generic intro;
+- incumbent named in every email to the account when known, worded by confidence; never guessed;
+- the proof step has one approved result; a CEO's 1st email has none;
+- no two people at the account share an opener, value line, proof result, question or subject;
+- nothing the guide or this skill says never to claim; nothing invented.
+Rewrite what fails; don't post an email you wouldn't send. Say in `notes` which guide example each person's arc is modelled on.
 
 **Notes** (shown to the rep next to the emails, up to 8 short lines, no other people's names): the angle and the signal it rests on, where the incumbent came from, the proof used, anything from the research the rep should know ("asked to revisit after the Q1 audit"), and any step whose template you couldn't read.
 
