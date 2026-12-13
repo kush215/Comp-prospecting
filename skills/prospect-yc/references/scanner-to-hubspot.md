@@ -11,6 +11,7 @@ Allowed values: `Vanta`, `Drata`, `Oneleet`, `Sprinto`, `Secureframe`, `Probo`, 
 | Scanner result | Value |
 |---|---|
 | Trust center hosted on a known vendor (CNAME / "Powered by …") | that vendor |
+| Trust center on SafeBase (`*.safebase.io`, "Powered by SafeBase") | `Drata` (Drata owns SafeBase) |
 | Delve trust page (live, or indexed but now offline) and no newer vendor | `Delve` |
 | Claims SOC 2/ISO but no vendor visible, or a vendor is only weakly hinted | `Other (Unavailable)` |
 | No certifications and no platform found | `None` |
