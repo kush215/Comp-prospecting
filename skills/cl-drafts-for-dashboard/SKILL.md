@@ -1,6 +1,6 @@
 ---
 name: cl-drafts-for-dashboard
-description: Writes closed-lost re-engagement email drafts for the people on a rep's closed-lost accounts in the Comp AI Revenue dashboard, ahead of time, so the rep can copy them straight into Nooks. Researches each account once (HubSpot, Ergo, Gmail), drafts one short email per person in the rep's style, flags anyone who shouldn't be emailed yet, and posts the drafts to the dashboard. Read-only everywhere except the POST to the dashboard. Use when a scheduled task or the rep says "write my CL drafts", "/cl-drafts-for-dashboard", or "draft my closed-lost emails".
+description: Writes the email drafts for the people on a rep's closed-lost and YC accounts in the Comp AI Revenue dashboard, ahead of time, all five emails of each sequence (Closed Lost V2 or YC V2), so the rep only reviews and sends. Researches each account once (HubSpot, Ergo, Gmail), holds anyone who shouldn't be emailed yet, posts the drafts to the dashboard, then puts them into Nooks for people already enrolled. Read-only everywhere except the dashboard and those Nooks drafts. Use when a scheduled task or the rep says "write my drafts", "/cl-drafts-for-dashboard" or similar.
 ---
 
 # /cl-drafts-for-dashboard
@@ -8,6 +8,8 @@ description: Writes closed-lost re-engagement email drafts for the people on a r
 Each closed-lost (CL) account the dashboard hands a rep shows the people to reach. This skill writes the re-engagement email for each of them **before** the rep opens the card, so sending is copy and paste. It usually runs as a cloud task with nobody watching: right after the morning handout, and again when new accounts are handed out.
 
 You research and draft. **You never send email, never write to HubSpot, Nooks or Ergo, and never contact anyone.** The only write is the POST to the dashboard.
+
+**Two plays.** Each pending account has `play`: `closed_lost` (sections 1-4 below, as always) or `yc` (a YC company: section "YC accounts" below; research, holds, posting and Nooks are the same, the writing is different). Each also has `sequence {name, steps}`: the Nooks sequence its emails go into.
 
 ## 0. Setup
 
@@ -227,6 +229,21 @@ Two to four lines. Close the loop without pressure:
 ### Never claim these
 Multi-tenancy or sub-accounts, CREST, CASA, HECVAT, Cyber Essentials Plus or DSPT, NYC LL144, price matches, a fresh sandbox or trial, HITRUST timelines, ISO 42001, or guaranteed certification. Never put a quote or price in the email. Never attribute one person's statements to another.
 
+## YC accounts (`play: "yc"`)
+
+YC accounts are early-stage companies Kush reaches cold (usually founders and the first technical people), not lost deals. Same five emails, same post shape (`subject` + `body` for the 1st, `followups` `t2` to `t5`, `t4` with its own subject), but written to the **YC style guide** the pending response carries as `yc_style`, not to the closed-lost sections above.
+
+- **Read all of `yc_style` before writing any YC email.** It is Kush's own rules and the emails he actually sent to YC prospects, every step, with examples. Follow it exactly and model each email on its examples. Where it differs from this skill on how to write, `yc_style` wins. Its examples name real people for reference only: never carry their details into someone else's email.
+- **Pick the 1st email's angle from the account's `scan`:**
+  - no trust center or SOC 2 badge (`trust_center_url` empty, `compliance_tool` None): the "didn't see a trust center" email;
+  - a trust center on a compliance platform (`trust_center_platform` / `compliance_tool` Vanta, Drata, Delve, Secureframe, Oneleet, Sprinto...): the "Noticed <Company> has a <vendor> trust center with <reports>" email and a benchmark ask; SafeBase means Drata;
+  - a trust center with no platform found: the light "in-house or on a platform?" version;
+  - no scan (`scan` null): the no-trust-center angle only if you checked their site has none; otherwise keep it general and say so in the notes.
+- **Personalize from what's given:** the `yc` facts (batch, one-liner or description, fit reason, founders), the person's title, and the scan's reports and summary. Name the company and what it does in their words; never invent customers, revenue, funding, team size or plans that aren't there.
+- **Proof:** use the lead result `yc_style` names (a customer that switched platforms mid-process), above all for anyone on a platform, and its early-stage example for a team with no trust center. Only results from `proof_points` / `offers` or named in `yc_style`, one per email.
+- **Research is lighter:** YC accounts are usually net-new, so Ergo can be skipped when HubSpot shows no contact history with the company. Still check HubSpot and Gmail for anything sent to these people in the last week, and hold the same way (section 2).
+- **Several people at one company:** different angles, wording, proof and asks for each, and from the second person on, say you've also been in touch with the first (as `yc_style` shows).
+
 ## 4. Notes (shown to the rep next to the draft)
 
 Write 4 to 8 short bullets per person, each one line:
@@ -253,7 +270,7 @@ The payload is `{ "rep_email": "<REP_EMAIL>", "drafts": [ { "prospect_id", "pers
 
 ## 6. Drafts into Nooks
 
-After posting, run `../drafts-to-nooks/SKILL.md` with the same `DASH`, `AUTH` and `REP_EMAIL`. It fills drafts for people who are already enrolled in Closed Lost V2, including ones whose first-email task didn't exist yet when they were enrolled. It never sends.
+After posting, run `../drafts-to-nooks/SKILL.md` with the same `DASH`, `AUTH` and `REP_EMAIL`. It fills drafts for people who are already enrolled in Closed Lost V2 or YC V2, including ones whose first-email task didn't exist yet when they were enrolled. It never sends.
 
 ## Speed
 
