@@ -1,6 +1,6 @@
 ---
 name: cl-drafts-for-dashboard
-description: Writes the email drafts for the people on a rep's closed-lost, YC and Hiring accounts in the Comp AI Revenue dashboard, ahead of time, all five emails of each sequence (Closed Lost V2, YC V2 or Hiring for Security / Compliance V2), so the rep only reviews and sends. Researches each account once (HubSpot, Ergo, Gmail), holds anyone who shouldn't be emailed yet, posts the drafts to the dashboard, then puts them into Nooks for people already enrolled. Read-only everywhere except the dashboard and those Nooks drafts. Use when a scheduled task or the rep says "write my drafts", "/cl-drafts-for-dashboard" or similar.
+description: Writes the email drafts for the people on a rep's closed-lost, YC, Hiring and New Hires accounts in the Comp AI Revenue dashboard, ahead of time, all five emails of each sequence (Closed Lost V2, YC V2, Hiring for Security / Compliance V2 or New Security / IT Leader V2), so the rep only reviews and sends. Researches each account once (HubSpot, Ergo, Gmail), holds anyone who shouldn't be emailed yet, posts the drafts to the dashboard, then puts them into Nooks for people already enrolled. Read-only everywhere except the dashboard and those Nooks drafts. Use when a scheduled task or the rep says "write my drafts", "/cl-drafts-for-dashboard" or similar.
 ---
 
 # /cl-drafts-for-dashboard
@@ -9,7 +9,7 @@ Each closed-lost (CL) account the dashboard hands a rep shows the people to reac
 
 You research and draft. **You never send email, never write to HubSpot, Nooks or Ergo, and never contact anyone.** The only write is the POST to the dashboard.
 
-**Three plays.** Each pending account has `play`: `closed_lost` (sections 1-4 below, as always), `yc` (a YC company: section "YC accounts" below) or `hiring` (a company with open security or compliance roles: section "Hiring accounts" below). For YC and Hiring, research, holds, posting and Nooks are the same; the writing is different. The dashboard decides which plays are drafted for which rep: write for whatever the pending list holds. Each also has `sequence {name, steps}`: the Nooks sequence its emails go into.
+**Four plays.** Each pending account has `play`: `closed_lost` (sections 1-4 below, as always), `yc` (a YC company: section "YC accounts" below), `hiring` (a company with open security or compliance roles: section "Hiring accounts" below) or `new_hire` (someone just started in security or compliance there: section "New Hires accounts" below). For YC, Hiring and New Hires, research, holds, posting and Nooks are the same; the writing is different. The dashboard decides which plays are drafted for which rep: write for whatever the pending list holds. Each also has `sequence {name, steps}`: the Nooks sequence its emails go into.
 
 ## 0. Setup
 
@@ -278,6 +278,21 @@ Hiring accounts were handed out because the company has open security or complia
 - **Research is lighter, as for YC:** Ergo can be skipped when HubSpot shows no contact history with the company. Still check HubSpot and Gmail for anything sent to these people in the last week, and hold the same way (section 2). If HubSpot shows a past deal or conversation, use it the way the guide's first example does, and say so in the notes.
 - **Several people at one company:** each person gets their own angle on the same roles (the guide lists one per title). From the second person on, mention that you've reached out to the first, as the guide shows. Run the guide's account check (openings, asks, subjects, copied sentences, stories) before posting.
 - **Notes** (section 4) also say which role is the trigger and its posted date, the incumbent from the scan (or "no scan"), and which customer statement each email uses.
+
+## New Hires accounts (`play: "new_hire"`)
+
+New Hires accounts were handed out because someone started a security or compliance job there in the last ~90 days, at a company under 500 employees that doesn't sell security. Same five emails, same post shape (`subject` + `body` for the 1st, `followups` `t2` to `t5`, `t4` with its own subject), written to the **New Hires guide** the pending response carries as `new_hire_style`.
+
+- **Read all of `new_hire_style` before writing any New Hires email.** It is the guide for this sequence: the idea, the rules, the five emails, the "Never" list, illustrations and a check before saving. Follow it exactly. Where it differs from this skill on how to write, `new_hire_style` wins. Its illustrations are invented: never copy their sentences.
+- **The trigger comes from the account's `new_hire`:**
+  - `new_hires`: each person who started, with `title`, `family`, `started_on`, `days_in_role`, and `previous_company` / `previous_title` when known. `start_is_approximate: true` means only the month (or a rounded number of months) is known: never give a day.
+  - `open_roles`: security roles the company still has open on its job board. When there are any, name one once, as the guide says. When it's empty, never say they're hiring, even if the card says Apollo found a posting.
+- **The new hires go first.** They are the account's first people. Write to them as someone new in the role. A security leader (CISO, head of security, GRC or compliance head or manager) gets the "what they inherited" angle. An IT leader (head of IT, IT director or manager, CIO) gets the evidence and access reviews across devices, identity and cloud that now sit with them; don't assume they own compliance. A security engineer or analyst gets the hands-on-work angle and is never written to as the decision maker. Others on the account get the same trigger from their side, as the guide shows.
+- **The incumbent comes from `scan`**, as for Hiring: a tool or trust center the scan names, else the "first SOC 2" angle, and never a guessed vendor when `scan` is null.
+- **What the company does** comes from `new_hire.description` and the scan's summary only.
+- **Research is lighter, as for YC and Hiring**, with the same holds (section 2).
+- **Several people at one company:** a different angle for each, and from the second person on, mention that you've reached out to the first. Run the guide's account check before posting.
+- **Notes** (section 4) also say who the new hire is (title, started when), whether an open role was used, the incumbent from the scan (or "no scan"), and which customer statement each email uses.
 
 ## 4. Notes (shown to the rep next to the draft)
 

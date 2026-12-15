@@ -9,7 +9,6 @@ Sales Navigator page → YC + fit check (one slow, read-only research agent) →
 | Command | Status |
 |---|---|
 | `/prospect-yc` | ✅ v0.1 |
-| `/prospect-newhires` | planned |
 | `/prospect-funding` | ✅ v0.1 — FinSMEs; targeting in `funding/criteria.json`, sources in `funding/sources.json` |
 | `/enroll-from-dashboard` | ✅ v0.1 — "enroll my queue": carries out the rep's queued enrollments from the dashboard under their own Nooks and HubSpot logins (ROE recheck, HubSpot contact via Nooks, email + phone enrichment, LinkedIn gate, enroll) |
 | `/cl-drafts-for-dashboard` | ✅ v0.1 — writes closed-lost re-engagement emails ahead of time for the people on the rep's closed-lost cards (HubSpot + Ergo + Gmail research, one draft per person, holds anyone who shouldn't be emailed yet) and posts them to the dashboard |
@@ -18,6 +17,7 @@ Sales Navigator page → YC + fit check (one slow, read-only research agent) →
 | `/roe-for-dashboard` | ✅ v0.1 — unattended ROE checks (HubSpot + Nooks, read-only) and closed-lost deals for the dashboard while it has no HubSpot token |
 | `/funding-to-dashboard` | ✅ v0.1 — unattended morning scan of Fundup + FinSMEs that sends qualified companies to the Comp AI Revenue dashboard (no HubSpot/Nooks writes). Scheduling: `skills/funding-to-dashboard/references/scheduling.md` |
 | `/hiring-to-dashboard` | ✅ v0.2: an unattended daily search for companies hiring security or compliance roles. It draws on Apollo's free job-title filter, job-board searches (including Ashby), the monthly Hacker News "Who is hiring" thread, and staffing-firm postings that name the client. Companies under 500 employees go to the dashboard's Hiring play, which confirms each role on the live job board. Staffing firms and competitors are never sent. |
+| `/new-hires-to-dashboard` | ✅ v0.1: an unattended daily search for people who started a security or compliance job in the last 90 days, at companies under 500 employees that don't sell security. It searches Sales Navigator through the Nooks assistant (read-only), asks who started at Hiring accounts no rep has yet, verifies each company, and flags those Apollo's free filter says are also hiring for security. Sends them to the dashboard's New Hires play. |
 | `/drafts-to-nooks` | ✅ v0.1: puts the rep's closed-lost drafts from the dashboard into each enrolled person's first Closed Lost V2 email in Nooks, so the rep only has to send. Runs after enrollment and after each drafts run. Never sends. |
 
 ## What each rep needs
