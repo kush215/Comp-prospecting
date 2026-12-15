@@ -219,6 +219,18 @@ Two to four lines. Close the loop without pressure:
 - **An easy way back in:** "If it comes back around, just reply here and I'll pick it back up." or "No pressure, just wanted you to have it on your radar. If it's ever relevant, happy to send more info."
 - **No new pitch, no customer result and no meeting ask.**
 
+### An account that's hiring (any play)
+
+A closed-lost or YC account can come with `hiring`: its open security or compliance roles as posted (`title`, `posted_on`, `url`). An open role is a strong second reason to write now, so use it:
+- **Bring it into the 1st email,** next to the compliance state the scan found ("Saw Acme has had a Security Engineer role open since mid-October, with Type II in progress").
+  - Name the role exactly as `title` gives it, and say when it was posted in plain words.
+  - `posted_on_is_last_update: true` means only "open" or "recently posted", not a date.
+  - For a closed-lost account, it sits alongside the old blocker; it doesn't replace it.
+- **Ask why they're hiring, and whether the work is outrunning the team.** For example, "is the Type II work and customer security reviews more than the team can carry right now?" Then tie the pain to who carries the load until the seat is filled.
+- **Comp AI supports the hire; it never replaces it.** Never suggest they don't need the person, and never compare Comp AI's price to a salary.
+- **Never link the posting or name the job board.** Use one other detail from the posting only if you read it there.
+- **Several people at the account:** the role can carry one person's 1st email and show up later for another (in the 4th, for example). Don't open every email on it.
+
 ### Other rules (all emails)
 
 - **Integrations:** always "800+ integrations", never another number.
@@ -239,7 +251,7 @@ YC accounts are early-stage companies Kush reaches cold (usually founders and th
   - a trust center on a compliance platform (`trust_center_platform` / `compliance_tool` Vanta, Drata, Delve, Secureframe, Oneleet, Sprinto...): the "Noticed <Company> has a <vendor> trust center with <reports>" email and a benchmark ask; SafeBase means Drata;
   - a trust center with no platform found: the light "in-house or on a platform?" version;
   - no scan (`scan` null): the no-trust-center angle only if you checked their site has none; otherwise keep it general and say so in the notes.
-- **Personalize from what's given:** the `yc` facts (batch, one-liner or description, fit reason, founders), the person's title, and the scan's reports and summary. Name the company and what it does in their words; never invent customers, revenue, funding, team size or plans that aren't there.
+- **Personalize from what's given:** the `yc` facts (batch, one-liner or description, fit reason, founders), the person's title, the scan's reports and summary, and any open roles in `hiring` (see "An account that's hiring" above). Name the company and what it does in their words; never invent customers, revenue, funding, team size or plans that aren't there.
 - **Proof:** use the lead result `yc_style` names (a customer that switched platforms mid-process), above all for anyone on a platform, and its early-stage example for a team with no trust center. Only results from `proof_points` / `offers` or named in `yc_style`, one per email.
 - **Research is lighter:** YC accounts are usually net-new, so Ergo can be skipped when HubSpot shows no contact history with the company. Still check HubSpot and Gmail for anything sent to these people in the last week, and hold the same way (section 2).
 - **Several people at one company:** different angles, wording, proof and asks for each, and from the second person on, say you've also been in touch with the first (as `yc_style` shows).
