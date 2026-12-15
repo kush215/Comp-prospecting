@@ -254,6 +254,8 @@ Hiring accounts were handed out because the company has open security or complia
   - `posted_on_is_last_update: true` means the board only shows when the role was last updated: say "open" or "recently posted", not a date.
   - `via_staffing_firm` means a staffing firm posted it for them: say they're hiring for the role, never name the firm.
   - Pick the most senior role as the trigger, as the guide orders them, and stack the others in words.
+- **No open role on record (`hiring.roles` empty): hold everyone.** The roles were taken down after the handout, so there's no trigger to open on. Post each person as `flagged` with the flag "No open security or compliance role on record anymore: the roles were taken down after the handout. Enroll to have emails written without a hiring trigger, or skip the account." Do no research for the account. If a person has `hold_approved`, write their five emails anyway, opening on the scan's compliance state instead of a role, and never say they're hiring.
+- **Only part of the Hiring list comes through for now.** The dashboard hands out at most 10 Hiring accounts while the first sets are graded. Write for the ones listed. Don't go looking for the rest.
 - **The posting itself.** You may open a role's `url` to find one concrete detail for email 4 (a framework it names, a team it sits in), read-only. Never link the posting or name the job board in an email. If the page doesn't load, write email 4 from the roles and the scan instead.
 - **The incumbent comes from `scan`.**
   - A trust center or tool the scan names: state it plainly and position against it, as the guide says.
