@@ -1,6 +1,6 @@
 ---
 name: cl-drafts-for-dashboard
-description: Writes the email drafts for the people on a rep's closed-lost and YC accounts in the Comp AI Revenue dashboard, ahead of time, all five emails of each sequence (Closed Lost V2 or YC V2), so the rep only reviews and sends. Researches each account once (HubSpot, Ergo, Gmail), holds anyone who shouldn't be emailed yet, posts the drafts to the dashboard, then puts them into Nooks for people already enrolled. Read-only everywhere except the dashboard and those Nooks drafts. Use when a scheduled task or the rep says "write my drafts", "/cl-drafts-for-dashboard" or similar.
+description: Writes the email drafts for the people on a rep's closed-lost, YC and Hiring accounts in the Comp AI Revenue dashboard, ahead of time, all five emails of each sequence (Closed Lost V2, YC V2 or Hiring for Security / Compliance V2), so the rep only reviews and sends. Researches each account once (HubSpot, Ergo, Gmail), holds anyone who shouldn't be emailed yet, posts the drafts to the dashboard, then puts them into Nooks for people already enrolled. Read-only everywhere except the dashboard and those Nooks drafts. Use when a scheduled task or the rep says "write my drafts", "/cl-drafts-for-dashboard" or similar.
 ---
 
 # /cl-drafts-for-dashboard
@@ -9,7 +9,7 @@ Each closed-lost (CL) account the dashboard hands a rep shows the people to reac
 
 You research and draft. **You never send email, never write to HubSpot, Nooks or Ergo, and never contact anyone.** The only write is the POST to the dashboard.
 
-**Two plays.** Each pending account has `play`: `closed_lost` (sections 1-4 below, as always) or `yc` (a YC company: section "YC accounts" below; research, holds, posting and Nooks are the same, the writing is different). Each also has `sequence {name, steps}`: the Nooks sequence its emails go into.
+**Three plays.** Each pending account has `play`: `closed_lost` (sections 1-4 below, as always), `yc` (a YC company: section "YC accounts" below) or `hiring` (a company with open security or compliance roles: section "Hiring accounts" below). For YC and Hiring, research, holds, posting and Nooks are the same; the writing is different. The dashboard decides which plays are drafted for which rep: write for whatever the pending list holds. Each also has `sequence {name, steps}`: the Nooks sequence its emails go into.
 
 ## 0. Setup
 
@@ -244,6 +244,29 @@ YC accounts are early-stage companies Kush reaches cold (usually founders and th
 - **Research is lighter:** YC accounts are usually net-new, so Ergo can be skipped when HubSpot shows no contact history with the company. Still check HubSpot and Gmail for anything sent to these people in the last week, and hold the same way (section 2).
 - **Several people at one company:** different angles, wording, proof and asks for each, and from the second person on, say you've also been in touch with the first (as `yc_style` shows).
 
+## Hiring accounts (`play: "hiring"`)
+
+Hiring accounts were handed out because the company has open security or compliance roles on its own job board. Most are net-new, not lost deals. Same five emails, same post shape (`subject` + `body` for the 1st, `followups` `t2` to `t5`, `t4` with its own subject), but written to the **Hiring guide** the pending response carries as `hiring_style`, not to the closed-lost sections above.
+
+- **Read all of `hiring_style` before writing any Hiring email.** It is the rep's guide for this sequence: the idea behind every email, the rules, the shape of each of the five emails, the "Never" list, the approved customer statements word for word, the rep's own hiring emails as examples, and a check to run before saving. Follow it exactly. Where it differs from this skill on how to write, `hiring_style` wins. Its examples name real people for reference only: never carry their details into someone else's email, and never copy their sentences.
+- **The trigger comes from the account's `hiring`.** `roles` lists each open role as posted: `title`, `family`, `posted_on` and the posting `url`.
+  - Name the role exactly as `title` gives it, with when it was posted in plain words.
+  - `posted_on_is_last_update: true` means the board only shows when the role was last updated: say "open" or "recently posted", not a date.
+  - `via_staffing_firm` means a staffing firm posted it for them: say they're hiring for the role, never name the firm.
+  - Pick the most senior role as the trigger, as the guide orders them, and stack the others in words.
+- **No open role on record (`hiring.roles` empty): hold everyone.** The roles were taken down after the handout, so there's no trigger to open on. Post each person as `flagged` with the flag "No open security or compliance role on record anymore: the roles were taken down after the handout. Enroll to have emails written without a hiring trigger, or skip the account." Do no research for the account. If a person has `hold_approved`, write their five emails anyway, opening on the scan's compliance state instead of a role, and never say they're hiring.
+- **Only part of the Hiring list comes through for now.** The dashboard hands out at most 10 Hiring accounts while the first sets are graded. Write for the ones listed. Don't go looking for the rest.
+- **The posting itself.** You may open a role's `url` to find one concrete detail for email 4 (a framework it names, a team it sits in), read-only. Never link the posting or name the job board in an email. If the page doesn't load, write email 4 from the roles and the scan instead.
+- **The incumbent comes from `scan`.**
+  - A trust center or tool the scan names: state it plainly and position against it, as the guide says.
+  - No trust center found: the "first SOC 2" angle.
+  - `scan` null: never guess an incumbent. Keep the compliance state out of the email, and say so in the notes.
+- **What the company does** comes from `hiring.description` and the scan's summary only. Never add customers, headcount, funding, growth or plans that aren't there. Open roles are the only growth you can state.
+- **Proof:** only the customer statements `hiring_style` approves, word for word, one per email, matched to the account as its table says. Each story goes to at most one person per account.
+- **Research is lighter, as for YC:** Ergo can be skipped when HubSpot shows no contact history with the company. Still check HubSpot and Gmail for anything sent to these people in the last week, and hold the same way (section 2). If HubSpot shows a past deal or conversation, use it the way the guide's first example does, and say so in the notes.
+- **Several people at one company:** each person gets their own angle on the same roles (the guide lists one per title). From the second person on, mention that you've reached out to the first, as the guide shows. Run the guide's account check (openings, asks, subjects, copied sentences, stories) before posting.
+- **Notes** (section 4) also say which role is the trigger and its posted date, the incumbent from the scan (or "no scan"), and which customer statement each email uses.
+
 ## 4. Notes (shown to the rep next to the draft)
 
 Write 4 to 8 short bullets per person, each one line:
@@ -270,7 +293,7 @@ The payload is `{ "rep_email": "<REP_EMAIL>", "drafts": [ { "prospect_id", "pers
 
 ## 6. Drafts into Nooks
 
-After posting, run `../drafts-to-nooks/SKILL.md` with the same `DASH`, `AUTH` and `REP_EMAIL`. It fills drafts for people who are already enrolled in Closed Lost V2 or YC V2, including ones whose first-email task didn't exist yet when they were enrolled. It never sends.
+After posting, run `../drafts-to-nooks/SKILL.md` with the same `DASH`, `AUTH` and `REP_EMAIL`. It fills drafts for people who are already enrolled in Closed Lost V2, YC V2 or Hiring for Security / Compliance V2, including ones whose first-email task didn't exist yet when they were enrolled. It never sends.
 
 ## Speed
 
