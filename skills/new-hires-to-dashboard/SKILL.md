@@ -1,14 +1,14 @@
 ---
 name: new-hires-to-dashboard
-description: Unattended daily search for people who started a security or compliance job in the last 90 days (CISO, head of security, GRC, compliance, security engineer, security analyst) at companies under 500 employees that don't sell security. Finds them through Sales Navigator via the Nooks assistant (read-only), verifies the company, flags companies Apollo's free job-title filter says are also hiring for security, and sends them to the Comp AI Revenue dashboard's New Hires play. Read-only everywhere except the POST to the dashboard. Use when a scheduled task or the rep says "new hires to dashboard", "/new-hires-to-dashboard", or "find new security hires".
+description: Unattended daily search for security, compliance and IT leaders who started in the last 90 days (CISO, head of security, head of GRC, compliance manager, head of IT, IT director or manager, CIO) at companies under 500 employees that don't sell security. Finds them through Sales Navigator via the Nooks assistant (read-only), verifies the company, flags companies Apollo's free job-title filter says are also hiring for security, and sends them to the Comp AI Revenue dashboard's New Hires play. Read-only everywhere except the POST to the dashboard. Use when a scheduled task or the rep says "new hires to dashboard", "/new-hires-to-dashboard", or "find new security hires".
 ---
 
 # /new-hires-to-dashboard
 
-Someone who just started in security or compliance is deciding what to keep, fix and buy, or is inheriting the evidence work and the next audit. This skill finds them and sends their companies to the dashboard's **New Hires** play. The dashboard then:
-- applies the title, start-date and size rules itself: security and compliance titles only, started in the last 90 days, under 500 employees;
+A security, compliance or IT leader who just started is deciding what to keep, fix and buy, and is inheriting the evidence work and the next audit. This skill finds them and sends their companies to the dashboard's **New Hires** play. The dashboard then:
+- applies the title, start-date and size rules itself: security, compliance and IT leaders only (people on the team are rejected), started in the last 90 days, under 500 employees;
 - checks the company's job board for open security roles;
-- ranks the account: a new hire plus a security role still open comes first, then a new leader, then team members;
+- ranks the account: a new hire plus a security role still open comes first, then any other new leader;
 - pins the new hires as the account's first people, runs ROE, splits accounts between reps, and suggests the "New Security / IT Leader V2" sequence.
 
 **You write nothing anywhere except the POST to the dashboard.** No HubSpot, Nooks, Apollo or LinkedIn writes, and no drafts.
@@ -57,7 +57,7 @@ OUT="$(mktemp -d)"
 
 `TODAY` is today's date in America/New_York. `TWO_MONTHS_AGO` is `TODAY` minus 60 days.
 
-**Leader titles** (`LEADER_TITLES`):
+**Security leader titles** (`SECURITY_TITLES`):
 
 ```
 CISO, Chief Information Security Officer, Deputy CISO, Chief Security Officer, VP Security,
@@ -66,20 +66,20 @@ Director of Information Security, Head of Security and Compliance, Head of GRC, 
 GRC Manager, Security Compliance Manager, Compliance Manager, Security Operations Manager
 ```
 
-**Team titles** (`TEAM_TITLES`):
+**IT leader titles** (`IT_TITLES`):
 
 ```
-Security Engineer, Senior Security Engineer, Cloud Security Engineer, Application Security Engineer,
-GRC Engineer, GRC Analyst, Compliance Analyst, Security Compliance Analyst, Security Analyst
+CIO, Chief Information Officer, VP of IT, VP Information Technology, Head of IT, Director of IT,
+IT Director, Director of Information Technology, IT Manager
 ```
 
-Never search for CTO, VP Engineering, Head of Engineering, Head of IT or IT Manager titles: the play doesn't target them.
+Leaders only, for now. Never search for people on the team (security engineers, GRC, compliance or security analysts, IT support), or for CTO, VP Engineering or Head of Engineering titles: the play doesn't target them.
 
 **Nooks assistant calls:** `askNooksAssistant` takes `prompt` (not `message`), with `waitSeconds: 50`. If it returns `running`, poll `getNooksAssistantThread` with the `threadId` every 30 seconds, for up to 3 minutes, then move on. Keep a count of calls against the cap of 15.
 
 ## A. Sales Navigator search (via the Nooks assistant)
 
-Run **two searches**, one for `LEADER_TITLES` and one for `TEAM_TITLES`. Each is one `askNooksAssistant` call on a new thread:
+Run **two searches**, one for `SECURITY_TITLES` and one for `IT_TITLES`. Each is one `askNooksAssistant` call on a new thread:
 
 > Read-only research task. Do not create, save, enroll, draft or send anything.
 >
@@ -110,7 +110,7 @@ Take up to **10**, in the order given. Ask about **5 per call** (at most 2 calls
 
 > Read-only research task. Do not create, save, enroll, draft or send anything.
 >
-> For each of these companies, has anyone started a security or compliance job there in the last 90 days (CISO, head of security, GRC, compliance manager or analyst, security engineer or analyst)? Use Sales Navigator's recent hires or changed-jobs data.
+> For each of these companies, has a security, compliance or IT leader started there in the last 90 days (CISO, head of security, head of GRC, compliance manager, head of IT, IT director or manager, CIO)? Use Sales Navigator's recent hires or changed-jobs data.
 > <one line per company: name (domain), and the open roles when there are any>
 >
 > For each person found, return one line: company domain | name | current title | time at company as shown | LinkedIn profile URL. If you found nobody at a company, write "domain | none". Do not guess.
@@ -120,7 +120,7 @@ Add each person found to the list with that company's domain, and `found_via: "h
 ## C. Drop what can't qualify (before spending calls)
 
 Drop a person whose:
-- **title** isn't security or compliance work: sales, solutions, field CISO, CISO in residence, advisor, fractional, interim, consultant, partner, recruiter, investor, "security products", CTO, engineering, plain IT, or financial compliance (AML, KYC, BSA, sanctions, lending, insurance licensing);
+- **title** isn't a security, compliance or IT leader: someone on the team (engineer, analyst, specialist, IT support), sales, solutions, field CISO, CISO in residence, advisor, fractional, interim, consultant, partner, recruiter, investor, "security products", CTO, engineering leadership, or financial compliance (AML, KYC, BSA, sanctions, lending, insurance licensing);
 - **time at company** is over 3 months. Changed-jobs results include people who changed title inside the same company years ago.
 
 The dashboard applies the same rules, so keep a person when unsure.
@@ -199,7 +199,7 @@ Write the payload with `python3 -I` to `$OUT/new-hires-<n>.json`, at most **60 c
           "started_on": "2026-10", "previous_company": "Example Corp", "previous_title": "Security Manager" }
       ] },
     { "domain": "beta.io", "name": "Beta", "size_band": "11-50", "found_via": "hiring_followup",
-      "hires": [ { "first_name": "Sam", "last_name": "Park", "title": "GRC Analyst", "months_at_company": 1 } ] }
+      "hires": [ { "first_name": "Sam", "last_name": "Park", "title": "IT Manager", "months_at_company": 1 } ] }
   ]
 }
 ```
