@@ -31,6 +31,7 @@ You check facts and report them. **The dashboard decides; you never assign anyth
    jq -r '.run_token // empty' "$OUT/run-start.json" > "$OUT/run-token"; chmod 600 "$OUT/run-token"
    ```
    If it answers **409, another ROE run is in progress: stop now and report it.** (If you are a helper agent reading this file, you were never meant to run this job: stop.) Never print the code, never put it in a helper's prompt, and never pass it on. At the very end, after the last write: `curl -sS -X POST "$DASH/api/runs/finish" "${AUTH[@]}" "${RUN[@]}" -H "Content-Type: application/json" -d '{"job":"roe"}'`. A write answered 409 means this run's code expired or was replaced: stop writing and report it.
+   **You have time for every step.** The code is good for **60 minutes from the start**, and **every write renews it for 30 more minutes** (the start response's `expires_at` says when it runs out; it moves later with each write). A full run takes 10 to 30 minutes. Never skip or shorten a step, tiering above all, because you think the code is about to expire: if you're unsure, compare `expires_at` with the current time (`date -u`). Only a write actually answered 409 means it expired.
 3. **State lives in the dashboard**, not on disk: `curl -sS "$DASH/api/roe/state" "${AUTH[@]}"` returns `{"closed_lost_backfilled", "closed_lost_cursor", "last_run", "last_full_channel_read"}`. A PUT replaces the whole state, so always send all four fields. If it shows `last_run: null` and an old `~/.comp-prospecting/roe-state.json` exists, PUT that file's values first (one-time move). Save state with `curl -sS -X PUT "$DASH/api/roe/state" "${AUTH[@]}" "${RUN[@]}" -H "Content-Type: application/json" -d '<json>'`.
 4. Hard rules:
    - **Read-only.** Use only search/read tools in HubSpot and list/get tools in Nooks, plus `askNooksAssistant` / `getNooksAssistantThread` for step 3b.5 (research only; it can't change records). No create, update, enroll, or note tools.
@@ -224,7 +225,9 @@ People never affect eligibility: a person-lookup failure is noted in the report,
 
 ## 3c. Tier closed-lost accounts (eligible only)
 
-For every **closed-lost** domain you're about to report **eligible**, follow `skills/tier-closed-lost/SKILL.md` (sections 1–4) and add its tier object to that result as `"tier": {...}`. Use Haiku helpers for the evidence, as that skill says, and decide the tiers yourself. Tiering never changes eligibility: an account you exclude or hold still goes in `results` as eligible, with the tier object saying `exclude` or `hold_until`, and the dashboard handles it. If tiering fails for an account, send it without a tier; it will be tiered later.
+For every **closed-lost** domain you're about to report **eligible**, follow `skills/tier-closed-lost/SKILL.md` (sections 1–4) and add its tier object to that result as `"tier": {...}`. Use Haiku helpers for the evidence, as that skill says, and decide the tiers yourself. Tiering never changes eligibility: an account you exclude or hold still goes in `results` as eligible, with the tier object saying `exclude` or `hold_until`, and the dashboard handles it.
+
+**Tiering is required, not optional.** The dashboard hands out closed lost only as Tier 1 or 2, so an untiered account sits in the pool and nobody gets it. Never skip tiering for the whole batch (and never for time: see step 0.2). If tiering fails for **one** account (its evidence lookup errors), send that account without a tier; step 4b tiers it before the run ends.
 
 ## 4. Send results
 
@@ -240,6 +243,15 @@ If the POST fails on the Mac, keep the file in `$OUT` and retry it at the start 
 
 **Don't delete outbox files** (unattended runs can't get permission for `rm`). Instead keep `$OUT/sent.json`, a list of run IDs the dashboard accepted, and skip any outbox file whose run ID is already in it.
 
+## 4b. Tiering catch-up (every run, after results)
+
+Right after the results POST, and after finishing the ROE run (`/api/runs/finish` with `{"job":"roe"}`), tier every closed-lost account that's still without a tier: ones sent untiered today and any left from earlier runs. Skip this step only if the pending list below is empty.
+
+1. Start a tiering run: `curl -sS -X POST "$DASH/api/runs/start" "${AUTH[@]}" -H "Content-Type: application/json" -d '{"job":"tiers","run_id":"<run_id>-tiers"}' -o "$OUT/tiers-start.json"`, and save its `run_token` to `$OUT/tiers-token` the same way as step 0.2 (never print it). 409 means another tiering run is going: report it and skip this step.
+2. `curl -sS "$DASH/api/tiers/pending?limit=60" "${AUTH[@]}"` lists the accounts (closed lost that's eligible or already on a rep's list, with no tier).
+3. Tier them with `skills/tier-closed-lost/SKILL.md` sections 1–4 (Haiku helpers for the evidence, you decide), and POST them to `/api/tiers` with `-H "X-Run-Token: $(cat "$OUT/tiers-token")"`, up to 60 per POST, as that skill's backfill section says. On weekdays the dashboard hands out the newly tiered Tier 1 and 2 accounts straight away and returns `assigned`.
+4. Finish the tiering run: `curl -sS -X POST "$DASH/api/runs/finish" "${AUTH[@]}" -H "X-Run-Token: $(cat "$OUT/tiers-token")" -H "Content-Type: application/json" -d '{"job":"tiers"}'`.
+
 ## 5. Report
 
-A short summary: assigned accounts rechecked and any conflicts released (with reasons), people found (accounts covered, average per account, how many came from the lost deal / HubSpot / Apollo / the company's site or web search / the Nooks assistant, accounts with none), closed-lost deals sent per pass (new vs. already known), whether the channel read was full or new posts only (and the date range read), assigned accounts with an open deal (how many, and whose deals), SDR owners sent (accounts moved to their SDR owner, from whom to whom, and any held as `multiple`), channel losses not yet 90 days old with the date each qualifies, domains checked, eligible / blocked / errors, the most common blockers, anything the dashboard rejected, and whether each POST succeeded.
+A short summary: assigned accounts rechecked and any conflicts released (with reasons), people found (accounts covered, average per account, how many came from the lost deal / HubSpot / Apollo / the company's site or web search / the Nooks assistant, accounts with none), closed-lost deals sent per pass (new vs. already known), whether the channel read was full or new posts only (and the date range read), assigned accounts with an open deal (how many, and whose deals), SDR owners sent (accounts moved to their SDR owner, from whom to whom, and any held as `multiple`), channel losses not yet 90 days old with the date each qualifies, domains checked, eligible / blocked / errors, the most common blockers, closed-lost tiers (Tier 1/2/3, held, excluded by reason) from step 3c **and** from the step 4b catch-up, how many closed-lost accounts are still untiered after 4b (should be 0) and why, the `assigned` counts from the results POST and from the tiers POST, anything the dashboard rejected, and whether each POST succeeded.
