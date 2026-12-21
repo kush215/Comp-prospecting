@@ -10,8 +10,8 @@ The dashboard's scan task researches each open-territory account's compliance po
 ## Hard rules
 
 - **HubSpot writes are limited to:**
-  - creating a company (name and domain only) when none exists for the domain;
-  - clearing `hubspot_owner_id` on a company this run just created (step 1.2);
+  - creating a company (name and domain, with an empty owner) when none exists for the domain;
+  - clearing `hubspot_owner_id` on a company this run just created, if HubSpot gave it one anyway (step 1.2);
   - setting `compliance_tool` and `compliance_scanner_summary` on companies.
 - **Never edit the `frameworks` property.**
 - **Never write scanner output to contacts.** Companies only.
@@ -40,9 +40,9 @@ Check once that the enum still has the value you're about to write: `get_propert
 1. **Find the company.**
    - If `hubspot_company_id` is set, use it, but first confirm the record still exists and its `domain` matches.
    - Otherwise search companies where `domain` is in `[<domain>, www.<domain>]`. If there are several, use the one with the most associated contacts, and report the duplicates.
-2. **Create it if none exists:** `name` = the account name, `domain` = the domain. Nothing else: no owner and no lifecycle stage.
+2. **Create it if none exists:** `name` = the account name, `domain` = the domain, and `hubspot_owner_id` = `""`. Nothing else: no lifecycle stage.
 
-   HubSpot makes whoever creates a company its owner, so a company created through the rep's HubSpot login comes back owned by that rep even though you sent no owner. That owner is wrong (the account may be another rep's, and ROE reads a recent owner assignment as a blocker), so clear it straight away: update each company you just created with `hubspot_owner_id` = `""`. Then read the companies back and check `hubspot_owner_id` is empty. If one still has an owner, report it by id in the summary; don't retry in a loop. Only clear the owner on companies this run created, never on a company that already existed.
+   The empty owner matters. If the create leaves `hubspot_owner_id` out, HubSpot makes whoever creates the company its owner, so it comes back owned by the rep whose HubSpot login runs this task. That owner is wrong (the account may be another rep's, and ROE reads a recent owner assignment as a blocker). The create's response lists each company's `hubspot_owner_id`: if any came back with an owner, update that company with `hubspot_owner_id` = `""` and read it back. If one still has an owner, report it by id in the summary; don't retry in a loop. Only touch the owner on companies this run created, never on a company that already existed.
 3. **Write the two fields** on that company:
    - `compliance_tool` = the scan's `compliance_tool`;
    - `compliance_scanner_summary` = the scan's `summary`.
@@ -58,6 +58,6 @@ Check once that the enum still has the value you're about to write: `get_propert
 
 Counts only:
 - companies updated;
-- companies created, and how many had their owner cleared (ids of any still owned);
+- companies created, and the ids of any that still have an owner;
 - scans skipped, and why;
 - duplicate companies found.
