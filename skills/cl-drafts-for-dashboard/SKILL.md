@@ -1,6 +1,6 @@
 ---
 name: cl-drafts-for-dashboard
-description: Writes the email drafts for the people on a rep's closed-lost, YC, Hiring and New Hires accounts in the Comp AI Revenue dashboard, ahead of time, all five emails of each sequence (Closed Lost V2, YC V2, Hiring for Security / Compliance V2 or New Security / IT Leader V2), so the rep only reviews and sends. Researches each account once (HubSpot, Ergo, Gmail), holds anyone who shouldn't be emailed yet, posts the drafts to the dashboard, then puts them into Nooks for people already enrolled. Read-only everywhere except the dashboard and those Nooks drafts. Use when a scheduled task or the rep says "write my drafts", "/cl-drafts-for-dashboard" or similar.
+description: Writes the email drafts for the people on a rep's closed-lost, YC, Hiring, New Hires and Funding accounts in the Comp AI Revenue dashboard, ahead of time, all five emails of each sequence (Closed Lost V2, YC V2, Hiring for Security / Compliance V2, New Security / IT Leader V2, Seed Funding V2 or Series A Funding V2), so the rep only reviews and sends. Researches each account once (HubSpot, Ergo, Gmail), holds anyone who shouldn't be emailed yet, posts the drafts to the dashboard, then puts them into Nooks for people already enrolled. Read-only everywhere except the dashboard and those Nooks drafts. Use when a scheduled task or the rep says "write my drafts", "/cl-drafts-for-dashboard" or similar.
 ---
 
 # /cl-drafts-for-dashboard
@@ -9,7 +9,7 @@ Each closed-lost (CL) account the dashboard hands a rep shows the people to reac
 
 You research and draft. **You never send email, never write to HubSpot, Nooks or Ergo, and never contact anyone.** The only write is the POST to the dashboard.
 
-**Four plays.** Each pending account has `play`: `closed_lost` (sections 1-4 below, as always), `yc` (a YC company: section "YC accounts" below), `hiring` (a company with open security or compliance roles: section "Hiring accounts" below) or `new_hire` (someone just started in security or compliance there: section "New Hires accounts" below). For YC, Hiring and New Hires, research, holds, posting and Nooks are the same; the writing is different. The dashboard decides which plays are drafted for which rep: write for whatever the pending list holds. Each also has `sequence {name, steps}`: the Nooks sequence its emails go into.
+**Five plays.** Each pending account has `play`: `closed_lost` (sections 1-4 below, as always), `yc` (a YC company: section "YC accounts" below), `hiring` (a company with open security or compliance roles: section "Hiring accounts" below), `new_hire` (someone just started in security or compliance there: section "New Hires accounts" below) or `fundup` (a company that just raised a pre-seed, seed or Series A round: section "Funding accounts" below). For YC, Hiring, New Hires and Funding, research, holds, posting and Nooks are the same; the writing is different. The dashboard decides which plays are drafted for which rep: write for whatever the pending list holds. Each also has `sequence {name, steps}`: the Nooks sequence its emails go into.
 
 ## 0. Setup
 
@@ -294,6 +294,23 @@ New Hires accounts were handed out because someone started a security or complia
 - **Several people at one company:** a different angle for each, and from the second person on, mention that you've reached out to the first. Run the guide's account check before posting.
 - **Notes** (section 4) also say who the new hire is (title, started when), whether an open role was used, the incumbent from the scan (or "no scan"), and which customer statement each email uses.
 
+## Funding accounts (`play: "fundup"`)
+
+Funding accounts were handed out because the company just raised a pre-seed, seed or Series A round (from the Fundup AI feed) and fits the team's ICP. Their `sequence` is **Seed Funding V2** (pre-seed and seed) or **Series A Funding V2** (Series A), chosen by the dashboard from the round: use the `sequence.steps` given. Same five emails, same post shape (`subject` + `body` for the 1st, `followups` `t2` to `t5`, `t4` with its own subject), written to the **Funding guide** the pending response carries as `funding_style`.
+
+- **Read all of `funding_style` before writing any Funding email.** It is the guide for these sequences: the idea, what each field is for, each person's angle, the five emails, proof, the "Never" list, the model set and a check before saving. Follow it exactly. Where it differs from this skill on how to write, `funding_style` wins. Its model set names real people for reference only: never copy their details into another account's emails.
+- **The trigger comes from the account's `funding`:**
+  - `round`, `announced_on`, `lead_investors`, `amount_usd`: the round. Name it the way people say it ("the Series A"); never lead with the amount.
+  - `spend_plans`: what the company said it will spend the round on, each with a source link and date. This is the angle. Paraphrase it; never invent a plan that isn't listed.
+  - `sales_angles`: sourced facts that can be said to the prospect, one per email at most. `hiring`: open roles and their trend; mention hiring only when it's there.
+  - `risk_flags`: read these first. `already_contacted`, or any flag with severity `high`: hold everyone at the account (`status: "flagged"`, the flag's text as the reason) instead of writing.
+  - When `funding` has no `spend_plans` and no `sales_angles`, write from the round, the scan and the description only, and say in the notes that no stated plans were found.
+- **What the company does** comes from `funding.description`, `funding.industry` and the scan's summary only. Use it to pick the buyer the emails talk about and the customer story.
+- **The incumbent comes from `scan`**, as for Hiring: the platform its trust center runs on, stated plainly; "didn't see a trust center or any SOC 2 or ISO report on the site yet" when the scan found none; nothing at all when `scan` is null. Never say they hold a report or are mid-audit unless the scan says so.
+- **Research is lighter, as for YC and Hiring**, with the same holds (section 2).
+- **Several people at one company:** each gets their own angle on the same round (the CEO the business, a technical founder engineering time, the hands-on person the day-to-day), and from the second person on, the multi-thread line opens the email. Run the guide's account check before posting.
+- **Notes** (section 4) also say the round and date, which spend plan or sales angle each person's emails use (with its source link), the incumbent from the scan (or "no scan"), and which customer statement each email uses.
+
 ## 4. Notes (shown to the rep next to the draft)
 
 Write 4 to 8 short bullets per person, each one line:
@@ -331,6 +348,6 @@ After posting, run `../drafts-to-nooks/SKILL.md` with the same `DASH`, `AUTH` an
 ## Summary (end of run)
 
 Counts only, no names or email addresses:
-- accounts and people drafted, how many held and why (by reason);
+- accounts and people drafted, split by play (closed lost, YC, Hiring, New Hires, Funding), how many held and why (by reason);
 - accounts where Ergo didn't answer;
 - anything the dashboard rejected.
