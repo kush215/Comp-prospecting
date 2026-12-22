@@ -1,6 +1,6 @@
 ---
 name: drafts-to-nooks
-description: Puts the rep's closed-lost, YC, Hiring and New Hires email drafts from the Comp AI Revenue dashboard into the emails of each enrolled person's Closed Lost V2, YC V2, Hiring for Security / Compliance V2 or New Security / IT Leader V2 sequence in Nooks, replacing the step's template copy, and their 2nd to 5th emails as the sequence reaches them (replies on days 3, 6 and 15, a new thread on day 10), so the rep only has to open the task and send. Never sends and never overwrites an email the rep edited. Runs at the end of /enroll-from-dashboard and of /cl-drafts-for-dashboard, or on its own. Use when the rep says "put my drafts in Nooks", "/drafts-to-nooks", or a task asks for it.
+description: Puts the rep's closed-lost, YC, Hiring, New Hires and Funding email drafts from the Comp AI Revenue dashboard into the emails of each enrolled person's Closed Lost V2, YC V2, Hiring for Security / Compliance V2, New Security / IT Leader V2, Seed Funding V2, Series A Funding V2 or Series B Funding V2 sequence in Nooks, replacing the step's template copy, and their 2nd to 5th emails as the sequence reaches them (replies on days 3, 6 and 15, a new thread on day 10), so the rep only has to open the task and send. Never sends and never overwrites an email the rep edited. Runs at the end of /enroll-from-dashboard and of /cl-drafts-for-dashboard, or on its own. Use when the rep says "put my drafts in Nooks", "/drafts-to-nooks", or a task asks for it.
 ---
 
 # /drafts-to-nooks
@@ -18,7 +18,7 @@ The rep opens the task in Nooks and presses send.
 - **Never send anything.** Never call `sendTaskEmail`, `createEmail` or anything that sends. The rep sends.
 - **Only touch tasks you're allowed to.** A task qualifies only if all of these hold:
   - it's the rep's own task (`owner` = the rep's Nooks `userId`);
-  - it's on the item's own `step_id` (a Closed Lost V2, YC V2, Hiring for Security / Compliance V2 or New Security / IT Leader V2 email step; the dashboard lists them all in `sequences`);
+  - it's on the item's own `step_id` (a Closed Lost V2, YC V2, Hiring for Security / Compliance V2, New Security / IT Leader V2, Seed Funding V2, Series A Funding V2 or Series B Funding V2 email step; the dashboard lists them all in `sequences`);
   - its status is `pending` or `ready`;
   - it isn't completed.
 
@@ -41,8 +41,9 @@ The response is `{ "rep_email", "first_email_step_id", "steps": { "t1", "t2", "t
 
 Nooks creates each step's task when the sequence reaches it, so the replies show up on later runs. If `drafts` is empty, say so and stop. A 401/403/503 means stop and report it.
 
-Then read each step's template once: `getSequenceStep` with `include=template`, for every step in every sequence in `sequences` (Closed Lost V2, YC V2, Hiring for Security / Compliance V2 and New Security / IT Leader V2; `steps` is Closed Lost V2's, kept for older runs).
+Then read each step's template once: `getSequenceStep` with `include=template`, for every step in every sequence in `sequences` (Closed Lost V2, YC V2, Hiring for Security / Compliance V2, New Security / IT Leader V2, Seed Funding V2, Series A Funding V2 and Series B Funding V2; `steps` is Closed Lost V2's, kept for older runs).
 - **YC V2's email templates are empty** (and so is any other step whose template has no text). Such a task whose email has no subject and no body (or only a greeting and the signature) is **untouched**: fill it. Anything with real text in it was written by the rep: leave it.
+- **Seed Funding V2's, Series A Funding V2's and Series B Funding V2's email steps** are plain manual emails (no AI prompts since 2026-12-22). Some templates hold placeholder text ("blank", a one-line question) and some new-thread steps have no template subject: read each one, never assume. A task with no subject and no body (or only a greeting and the signature), or one that still shows its template (no subject where the template has none, and the template's body), is untouched: fill it. One with real text that isn't the draft or the template was written by the rep: leave it.
 - **Hiring for Security / Compliance V2's and New Security / IT Leader V2's steps have templates** (steps 1 and 7 have subjects; replies may have text). Read them like Closed Lost V2's, below: never assume their wording.
 - **`t1` and `t4`:** note each one's `TEMPLATE_SUBJECT` = its `template.subject`. Step 1's is "revisiting blocker" today; always read it, never assume it.
 - **Replies (`t2`, `t3`, `t5`):** note each template's `TEMPLATE_START`: the first 40 characters of its plain text after the greeting line ("Hi {{first_name}}," and the like), cut off at any `{{`. Greetings are the same in every email, so they prove nothing.
