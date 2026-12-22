@@ -1,6 +1,6 @@
 ---
 name: cl-drafts-for-dashboard
-description: Writes the email drafts for the people on a rep's closed-lost, YC, Hiring, New Hires and Funding accounts in the Comp AI Revenue dashboard, ahead of time, all five emails of each sequence (Closed Lost V2, YC V2, Hiring for Security / Compliance V2, New Security / IT Leader V2, Seed Funding V2 or Series A Funding V2), so the rep only reviews and sends. Researches each account once (HubSpot, Ergo, Gmail), holds anyone who shouldn't be emailed yet, posts the drafts to the dashboard, then puts them into Nooks for people already enrolled. Read-only everywhere except the dashboard and those Nooks drafts. Use when a scheduled task or the rep says "write my drafts", "/cl-drafts-for-dashboard" or similar.
+description: Writes the email drafts for the people on a rep's closed-lost, YC, Hiring, New Hires and Funding accounts in the Comp AI Revenue dashboard, ahead of time, all five emails of each sequence (Closed Lost V2, YC V2, Hiring for Security / Compliance V2, New Security / IT Leader V2, Seed Funding V2, Series A Funding V2 or Series B Funding V2), so the rep only reviews and sends. Researches each account once (HubSpot, Ergo, Gmail), holds anyone who shouldn't be emailed yet, posts the drafts to the dashboard, then puts them into Nooks for people already enrolled. Read-only everywhere except the dashboard and those Nooks drafts. Use when a scheduled task or the rep says "write my drafts", "/cl-drafts-for-dashboard" or similar.
 ---
 
 # /cl-drafts-for-dashboard
@@ -296,7 +296,7 @@ New Hires accounts were handed out because someone started a security or complia
 
 ## Funding accounts (`play: "fundup"`)
 
-Funding accounts were handed out because the company just raised a pre-seed, seed or Series A round (from the Fundup AI feed) and fits the team's ICP. Their `sequence` is **Seed Funding V2** (pre-seed and seed) or **Series A Funding V2** (Series A), chosen by the dashboard from the round: use the `sequence.steps` given. Same five emails, same post shape (`subject` + `body` for the 1st, `followups` `t2` to `t5`, `t4` with its own subject), written to the **Funding guide** the pending response carries as `funding_style`.
+Funding accounts were handed out because the company just raised a funding round (usually pre-seed, seed or Series A) (from the Fundup AI feed) and fits the team's ICP. Their `sequence` is **Seed Funding V2** (pre-seed and seed), **Series A Funding V2** or **Series B Funding V2**, chosen by the dashboard from the round: use the `sequence.steps` given. Same five emails, same post shape (`subject` + `body` for the 1st, `followups` `t2` to `t5`, `t4` with its own subject), written to the **Funding guide** the pending response carries as `funding_style`.
 
 - **Read all of `funding_style` before writing any Funding email.** It is the guide for these sequences: the idea, what each field is for, each person's angle, the five emails, proof, the "Never" list, the model set and a check before saving. Follow it exactly. Where it differs from this skill on how to write, `funding_style` wins. Its model set names real people for reference only: never copy their details into another account's emails.
 - **The trigger comes from the account's `funding`:**
